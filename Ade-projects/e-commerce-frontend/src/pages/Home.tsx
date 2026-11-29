@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { LuArrowRight, LuHeadphones, LuRotateCcw, LuShieldCheck, LuSparkles, LuTruck } from 'react-icons/lu';
 import { listBrands, listCategories, listProducts } from '../api/catalog';
 import { ErrorState, SectionHead, useAsync } from '../components/ui';
+import { Showcase } from '../components/Showcase';
 import { ProductCard, ProductGrid, ProductRail, ProductGridSkeleton, ProductImage } from '../components/ProductCard';
 import { money, percentOff } from '../lib/format';
 import type { Product } from '../types';
@@ -63,9 +64,9 @@ export default function Home() {
   const cats = useAsync(listCategories, []);
   const brands = useAsync(listBrands, []);
   const deals = useAsync(() => listProducts({ blackFriday: true, limit: 40 }), []);
-  const sellers = useAsync(() => listProducts({ sortBy: 'soldCount', sortOrder: 'desc', limit: 8 }), []);
-  const topDeals = [...(deals.data?.data ?? [])].sort((a, b) => percentOff(b.price, b.comparePrice) - percentOff(a.price, a.comparePrice)).slice(0, 4);
-  const topSellers = (sellers.data?.data ?? []).filter((p) => (p.soldCount ?? 0) > 0).slice(0, 4);
+  const sellers = useAsync(() => listProducts({ sortBy: 'soldCount', sortOrder: 'desc', limit: 12 }), []);
+  const topDeals = [...(deals.data?.data ?? [])].sort((a, b) => percentOff(b.price, b.comparePrice) - percentOff(a.price, a.comparePrice)).slice(0, 12);
+  const topSellers = (sellers.data?.data ?? []).filter((p) => (p.soldCount ?? 0) > 0).slice(0, 12);
   const fresh = useAsync(() => listProducts({ limit: 8, sortBy: 'createdAt', sortOrder: 'desc' }), []);
 
   return (
@@ -85,8 +86,7 @@ export default function Home() {
 
       {topDeals.length > 0 && (
         <section className="container-x mt-14 sm:mt-20">
-          <SectionHead eyebrow="Up to 75% off" title="Black Friday deals" action={<Link to="/deals" className="text-sm font-semibold text-brand-600 hover:underline">See all →</Link>} />
-          <ProductGrid>{topDeals.map((p) => <ProductCard key={p._id} product={p} />)}</ProductGrid>
+          <Showcase title="Black Friday deals" subtitle="Up to 75% off" to="/deals" products={topDeals} variant="dark" />
         </section>
       )}
 
@@ -101,8 +101,7 @@ export default function Home() {
 
       {topSellers.length > 0 && (
         <section className="container-x mt-14 sm:mt-20">
-          <SectionHead eyebrow="Most loved" title="Highest sold" action={<Link to="/best-sellers" className="text-sm font-semibold text-brand-600 hover:underline">See all →</Link>} />
-          <ProductGrid>{topSellers.map((p) => <ProductCard key={p._id} product={p} showSold />)}</ProductGrid>
+          <Showcase title="Highest sold" subtitle="What customers buy the most" to="/best-sellers" products={topSellers} variant="tint" showSold />
         </section>
       )}
 
