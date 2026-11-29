@@ -57,7 +57,7 @@ export function PriceTag({ price, compare, size = 'md', className = '' }: { pric
   const off = percentOff(price, compare);
   return (
     <p className={`flex flex-wrap items-baseline gap-x-2 gap-y-0.5 ${className}`}>
-      <span className={`font-display font-bold leading-none ${size === 'lg' ? 'text-4xl font-extrabold gradient-text' : 'text-lg'}`}>{money(price)}</span>
+      <span className={`font-display font-bold leading-none ${size === 'lg' ? 'text-4xl font-extrabold gradient-text' : 'text-base lg:text-lg'}`}>{money(price)}</span>
       {off > 0 && (
         <>
           <s className={`${size === 'lg' ? 'text-lg' : 'text-xs'} text-mute`} aria-label={`Was ${money(compare)}`}>{money(compare)}</s>
@@ -70,8 +70,8 @@ export function PriceTag({ price, compare, size = 'md', className = '' }: { pric
 
 export function ProductCard({ product }: { product: Product }) {
   return (
-    <Link to={`/product/${product._id}`} className="group card flex h-full flex-col overflow-hidden transition duration-300 hover:-translate-y-1.5 hover:shadow-lift">
-      <div className="relative aspect-square overflow-hidden bg-brand-50">
+    <Link to={`/product/${product._id}`} className="group card flex h-full flex-col overflow-hidden transition duration-300 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none max-lg:backdrop-blur-none lg:hover:-translate-y-1.5 lg:hover:shadow-lift">
+      <div className="relative aspect-square overflow-hidden bg-brand-50 max-lg:rounded-xl">
         <ProductImage product={product} className="transition duration-500 group-hover:scale-110" />
         {product.featured && (
           <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-night-900/85 px-2.5 py-1 text-[11px] font-bold text-gold-300 backdrop-blur">
@@ -80,11 +80,11 @@ export function ProductCard({ product }: { product: Product }) {
         )}
         <Countdown endsAt={product.dealEndsAt} className="absolute bottom-2.5 left-2.5" />
       </div>
-      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
-        <p className="truncate text-[11px] font-bold uppercase tracking-wider text-brand-600">{nameOf(product.brand) || nameOf(product.category)}</p>
-        <h3 className="mt-1 line-clamp-2 min-h-[2.6rem] font-display text-[15px] font-semibold leading-snug">{product.name}</h3>
-        <RatingLine average={product.ratingAverage} count={product.ratingCount} positive={product.ratingPositive} className="mt-1.5" />
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+      <div className="flex flex-1 flex-col px-0.5 pb-1 pt-2 lg:p-4">
+        <p className="hidden truncate text-[11px] font-bold uppercase tracking-wider text-brand-600 lg:block">{nameOf(product.brand) || nameOf(product.category)}</p>
+        <h3 className="line-clamp-1 font-display text-sm font-semibold leading-snug lg:mt-1 lg:line-clamp-2 lg:min-h-[2.6rem] lg:text-[15px]">{product.name}</h3>
+        <RatingLine average={product.ratingAverage} count={product.ratingCount} positive={product.ratingPositive} className={`mt-1 lg:mt-1.5 ${product.ratingCount ? '' : 'max-lg:hidden'}`} />
+        <div className="flex items-end justify-between gap-2 pt-1.5 lg:mt-auto lg:pt-3">
           <PriceTag price={product.price} compare={product.comparePrice} className="min-w-0" />
           <CartPlusButton product={product} />
         </div>
