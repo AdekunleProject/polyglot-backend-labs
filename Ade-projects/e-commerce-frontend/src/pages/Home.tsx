@@ -84,6 +84,15 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="container-x mt-14 sm:mt-20">
+        <SectionHead eyebrow="Hand-picked" title="Featured this week" action={<Link to="/shop?featured=true" className="text-sm font-semibold text-brand-600 hover:underline">See all →</Link>} />
+        {featured.loading ? <ProductGridSkeleton /> : featured.error ? <ErrorState error={featured.error} onRetry={featured.reload} /> : (
+          <ProductRail>
+            {featured.data!.data.slice(0, 8).map((p) => <ProductCard key={p._id} product={p} />)}
+          </ProductRail>
+        )}
+      </section>
+
       {topDeals.length > 0 && (
         <section className="container-x mt-14 sm:mt-20">
           <Showcase title="Black Friday deals" subtitle="Up to 75% off" to="/deals" products={topDeals} variant="dark" />
@@ -95,15 +104,6 @@ export default function Home() {
           <Showcase title="Highest sold" subtitle="What customers buy the most" to="/best-sellers" products={topSellers} variant="tint" showSold />
         </section>
       )}
-
-      <section className="container-x mt-14 sm:mt-20">
-        <SectionHead eyebrow="Hand-picked" title="Featured this week" action={<Link to="/shop?featured=true" className="text-sm font-semibold text-brand-600 hover:underline">See all →</Link>} />
-        {featured.loading ? <ProductGridSkeleton /> : featured.error ? <ErrorState error={featured.error} onRetry={featured.reload} /> : (
-          <ProductRail>
-            {featured.data!.data.slice(0, 8).map((p) => <ProductCard key={p._id} product={p} />)}
-          </ProductRail>
-        )}
-      </section>
 
       <section className="container-x mt-14 sm:mt-20">
         <div className="hero-bg relative isolate overflow-hidden rounded-3xl px-6 py-12 text-white sm:px-12 sm:py-16">
