@@ -198,10 +198,17 @@ export function buildSeed(): Db {
   const audit = (actor: Rec, action: string, target: Rec | null, details: Rec, agoMs: number) =>
     db.audit.push({ _id: newId('au'), actorId: actor.id, action, target, details, createdAt: ago(agoMs) });
   audit(manager, 'product.create', { type: 'product', id: db.products[0]._id }, { name: db.products[0].name }, 9 * D);
-  audit(manager, 'product.update', { type: 'product', id: db.products[3]._id }, { fields: ['price'] }, 6 * D);
+  audit(manager, 'product.update', { type: 'product', id: db.products[3]._id }, { name: db.products[3].name, fields: ['price'], changes: { price: { from: db.products[3].price + 2000, to: db.products[3].price } } }, 6 * D);
+  const radio: Rec = {
+    _id: newId('Old Stock Radio'), name: 'Old Stock Radio', slug: 'old-stock-radio', sku: 'HSA-0999', description: 'Clearance radio, discontinued by the supplier.',
+    price: 9000, discountPrice: 0, comparePrice: 12000, createdBy: manager2.id, images: [productArt('Old Stock Radio', 'cart')], category: db.categories[0]._id, brand: db.brands[0]._id,
+    featured: false, isActive: false, createdAt: ago(12 * D), deletedAt: ago(2 * D), deletedBy: admin.id, dealEndsAt: null, ratingAverage: 0, ratingCount: 0, ratingPositive: 0,
+  };
+  db.products.push(radio);
+  audit(admin, 'product.update', { type: 'product', id: db.products[5]._id }, { name: db.products[5].name, fields: ['dealEndsAt'], changes: { dealEndsAt: { from: null, to: ago(-2 * D) } } }, 3 * D);
   audit(manager, 'order.status', { type: 'order', id: o1.order._id }, { from: 'shipped', to: 'delivered' }, 5 * D);
   audit(manager, 'variant.stock', { type: 'variant', id: db.variants[0]._id }, { stock: 20 }, 3 * D);
-  audit(manager, 'product.delete', { type: 'product', id: newId('x') }, { name: 'Old stock item' }, 2 * D);
+  audit(admin, 'product.delete', { type: 'product', id: radio._id }, { name: radio.name, sku: radio.sku }, 2 * D);
   audit(admin, 'user.deactivate', { type: 'user', id: ibrahim.id }, { reason: 'Chargeback dispute under review' }, 8 * D);
   audit(admin, 'user.activate', { type: 'user', id: ibrahim.id }, {}, 7 * D);
   audit(admin, 'payment.transfer_approve', { type: 'payment', id: db.payments[0]._id }, {}, 4 * D);

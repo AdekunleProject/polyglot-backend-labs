@@ -15,6 +15,7 @@ export type AuditAction =
   | 'product.create'
   | 'product.update'
   | 'product.delete'
+  | 'product.restore'
   | 'variant.create'
   | 'variant.stock_update'
   | 'variant.delete'
@@ -59,7 +60,12 @@ export class AuditService {
   async list(page: number, limit: number, filter: AuditFilter = {}) {
     const query: QueryFilter<AuditLog> = {};
     if (filter.actorId) query.actorId = new Types.ObjectId(filter.actorId);
-    if (filter.action) query.action = filter.action;
+    if (filter.action) {
+      // "product." matches every product action; a full name matches exactly.
+      query.action = filter.action.endsWith('.')
+        ? { $regex: `^${filter.action.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}` }
+        : filter.action;
+    }
     if (filter.from || filter.to) {
       query.createdAt = {
         ...(filter.from ? { $gte: filter.from } : {}),

@@ -21,7 +21,7 @@ const ITEMS: Item[] = [
   { to: '/admin/refunds', label: 'Refunds', icon: LuRotateCcw, roles: ALL },
   { to: '/admin/users', label: 'People', icon: LuUsers, roles: ALL },
   { to: '/admin/reports', label: 'Reports', icon: LuChartColumn, roles: ALL },
-  { to: '/admin/audit', label: 'Audit log', icon: LuScrollText, roles: ['superadmin'] },
+  { to: '/admin/audit', label: 'Team activity', icon: LuScrollText, roles: ['superadmin'] },
 ];
 
 export default function AdminLayout() {

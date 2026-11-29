@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import slugify from 'slugify';
 
 import { Product } from './schemas/product.schema';
@@ -82,7 +82,7 @@ export class ProductsService {
   }
 
   async findAll(query: QueryProductDto, staff = false) {
-    const filter: Record<string, unknown> = staff ? {} : { isActive: true };
+    const filter: Record<string, unknown> = staff ? { deletedAt: null } : { isActive: true, deletedAt: null };
 
     if (query.search) {
       filter.name = {
@@ -135,9 +135,29 @@ export class ProductsService {
     };
   }
 
+  async findDeleted(query: QueryProductDto) {
+    const filter: Record<string, unknown> = { deletedAt: { $ne: null } };
+    if (query.search) filter.name = { $regex: query.search, $options: 'i' };
+    const { skip, limit } = getPagination(query.page, query.limit);
+    const [products, total] = await Promise.all([
+      this.productModel
+        .find(filter)
+        .select('+createdBy +deletedBy')
+        .populate('createdBy', 'firstname lastname')
+        .populate('deletedBy', 'firstname lastname role')
+        .populate('category')
+        .populate('brand')
+        .skip(skip)
+        .limit(limit)
+        .sort({ deletedAt: -1 }),
+      this.productModel.countDocuments(filter),
+    ]);
+    return { data: products, meta: getPaginationMeta(total, query.page, query.limit) };
+  }
+
   async findById(productId: string) {
     const product = await this.productModel
-      .findById(productId)
+      .findOne({ _id: productId, deletedAt: null })
       .populate('category')
       .populate('brand');
 
@@ -252,16 +272,32 @@ export class ProductsService {
       .slice(0, limit);
   }
 
-  async remove(productId: string) {
-    const product = await this.productModel.findById(productId);
+  async remove(productId: string, deletedBy: string) {
+    const product = await this.productModel.findOne({ _id: productId, deletedAt: null });
 
     if (!product) {
       throw new NotFoundException('Product not found.');
     }
     product.isActive = false;
+    product.deletedAt = new Date();
+    product.deletedBy = new Types.ObjectId(deletedBy);
     await product.save();
     return {
       message: 'Product deleted successfully.',
+      name: product.name,
+      sku: product.sku,
     };
+  }
+
+  async restore(productId: string) {
+    const product = await this.productModel.findOne({ _id: productId, deletedAt: { $ne: null } });
+    if (!product) {
+      throw new NotFoundException('Deleted product not found.');
+    }
+    product.deletedAt = null;
+    product.deletedBy = undefined;
+    product.isActive = true;
+    await product.save();
+    return product;
   }
 }

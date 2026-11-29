@@ -94,6 +94,13 @@ export class Product extends Document {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', select: false })
   createdBy?: Types.ObjectId;
 
+  // Set when a manager, admin or superadmin deletes the product. Only the superadmin can restore it.
+  @Prop({ type: Date, default: null })
+  deletedAt?: Date | null;
+
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', select: false })
+  deletedBy?: Types.ObjectId;
+
   // When the manager's countdown ends. Null or past means no active countdown.
   @Prop({ type: Date, default: null })
   dealEndsAt?: Date | null;

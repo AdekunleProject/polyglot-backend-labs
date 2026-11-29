@@ -132,7 +132,7 @@ function Super({ data }: { data: any }) {
         </div>
       </div>
       <div className="card overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4"><h2 className="font-display text-lg font-bold">Latest staff activity</h2><Link to="/admin/audit" className="text-sm font-semibold text-brand-600">Audit log</Link></div>
+        <div className="flex items-center justify-between px-5 py-4"><h2 className="font-display text-lg font-bold">Latest staff activity</h2><Link to="/admin/audit" className="text-sm font-semibold text-brand-600">All activity</Link></div>
         <ul className="divide-y divide-line">
           {recent.map((a) => <li key={a._id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><span className="font-medium">{titleCase(a.action)}</span><span className="text-mute">{dateTime(a.createdAt)}</span></li>)}
         </ul>

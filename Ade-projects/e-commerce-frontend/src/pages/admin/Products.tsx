@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LuBoxes, LuLayers, LuPencil, LuPlus, LuSearch, LuTrash2, LuX } from 'react-icons/lu';
+import { LuBoxes, LuLayers, LuPencil, LuPlus, LuSearch, LuTrash2, LuUndo2, LuX } from 'react-icons/lu';
+import { useSearchParams } from 'react-router-dom';
 import { Countdown } from '../../components/Countdown';
 import { signatureFromSource } from '../../lib/visual';
 import * as cat from '../../api/catalog';
@@ -8,7 +9,7 @@ import { PriceTag, ProductImage } from '../../components/ProductCard';
 import { Alert, EmptyState, ErrorState, Field, Modal, PageLoader, Pager, StatusBadge, useAsync } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { dateShort, dateTime, idOf, money, nameOf, timeLeftText } from '../../lib/format';
+import { dateShort, dateTime, idOf, money, nameOf, timeLeftText, titleCase } from '../../lib/format';
 import type { Brand, Category, Product, Variant } from '../../types';
 import { PageHead } from './AdminLayout';
 
@@ -18,7 +19,12 @@ export default function Products() {
   const toast = useToast();
   const { user } = useAuth();
   const isManager = user?.role === 'manager';
-  const canEdit = isManager || user?.role === 'admin';
+  const isSuper = user?.role === 'superadmin';
+  const canEdit = isManager || user?.role === 'admin' || isSuper;
+  const [view, setView] = useState<'live' | 'deleted'>('live');
+  const [params, setParams] = useSearchParams();
+  useEffect(() => { if (isSuper && params.get('view') === 'deleted') { setView('deleted'); setParams({}, { replace: true }); } }, [isSuper, params, setParams]);
+  const editId = params.get('edit');
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -27,7 +33,16 @@ export default function Products() {
   const [removing, setRemoving] = useState<Product | null>(null);
   useEffect(() => { const t = setTimeout(() => { setQ(search.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
 
-  const list = useAsync(() => cat.listStaffProducts({ search: q || undefined, page, limit: LIMIT, sortBy: 'createdAt', sortOrder: 'desc' }), [q, page]);
+  const list = useAsync(() => (view === 'deleted' ? cat.listDeletedProducts : cat.listStaffProducts)({ search: q || undefined, page, limit: LIMIT, sortBy: 'createdAt', sortOrder: 'desc' }), [q, page, view]);
+  useEffect(() => {
+    if (!editId || !canEdit) return;
+    cat.getProduct(editId).then((p) => setEditing(p)).catch(() => toast.error('That product was not found. It may have been deleted.')).finally(() => setParams({}, { replace: true }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editId]);
+  const restore = async (p: Product) => {
+    try { await cat.restoreProduct(p._id); toast.success(`${p.name} was restored`); list.reload(); }
+    catch (e) { toast.error(errorMessage(e)); }
+  };
   const taxo = useAsync(async () => ({ brands: await cat.listBrands(), categories: await cat.listCategories() }), []);
 
   const confirmDelete = async () => {
@@ -38,14 +53,37 @@ export default function Products() {
 
   return (
     <div>
-      <PageHead title="Products" sub={isManager ? 'Create, edit and stock the catalogue. Changes are recorded in the audit log.' : canEdit ? 'Edit deal times, prices and photos, or remove any product. Changes are recorded in the audit log.' : 'View-only overview of every product, who added it and when its deal ends.'}
+      <PageHead title="Products" sub={isManager ? 'Create, edit and stock the catalogue. Changes are recorded in the audit log.' : isSuper ? 'Everything your managers post. You can edit or delete any product, and restore deleted ones. Managers create the products.' : 'Edit deal times, prices and photos, or remove any product. Changes are recorded in the audit log.'}
         action={isManager ? <button className="btn-primary" onClick={() => setEditing('new')}><LuPlus /> New product</button> : undefined} />
+      {isSuper && (
+        <div className="mb-4 inline-flex rounded-xl border border-line bg-white p-1 text-sm font-semibold" role="tablist">
+          {(['live', 'deleted'] as const).map((v) => (
+            <button key={v} role="tab" aria-selected={view === v} onClick={() => { setView(v); setPage(1); }} className={`rounded-lg px-4 py-1.5 ${view === v ? 'bg-brand-600 text-white' : 'text-mute hover:text-ink'}`}>{v === 'live' ? 'Products' : 'Deleted'}</button>
+          ))}
+        </div>
+      )}
       <div className="relative mb-4 max-w-md">
         <LuSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-mute" />
         <input className="field pl-10" placeholder="Search by name or SKU" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search products" />
       </div>
       {list.loading && !list.data ? <PageLoader /> : list.error ? <ErrorState error={list.error} onRetry={list.reload} /> : !list.data?.data.length ? (
-        <EmptyState icon={<LuBoxes />} title="No products found" text="Try another search, or add your first product." />
+        <EmptyState icon={<LuBoxes />} title={view === 'deleted' ? 'Nothing deleted' : 'No products found'} text={view === 'deleted' ? 'Products removed by your team will appear here, and you can restore them.' : 'Try another search, or add your first product.'} />
+      ) : view === 'deleted' ? (
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto"><table className="w-full min-w-[820px]">
+            <thead className="border-b border-line bg-paper"><tr><th className="table-th">Product</th><th className="table-th">SKU</th><th className="table-th">Added by</th><th className="table-th">Deleted by</th><th className="table-th text-right">Actions</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {list.data.data.map((p) => (
+                <tr key={p._id}>
+                  <td className="table-td"><div className="flex items-center gap-3"><ProductImage product={p} className="h-12 w-12 rounded-xl" /><div className="min-w-0"><p className="truncate font-semibold">{p.name}</p><p className="text-xs text-mute">{nameOf(p.brand)}</p></div></div></td>
+                  <td className="table-td font-mono text-xs text-mute">{p.sku}</td>
+                  <td className="table-td text-sm">{typeof p.createdBy === 'object' && p.createdBy ? <><p className="font-semibold">{p.createdBy.firstname} {p.createdBy.lastname}</p><p className="text-xs text-mute">{dateShort(p.createdAt)}</p></> : <span className="text-mute">—</span>}</td>
+                  <td className="table-td text-sm">{typeof p.deletedBy === 'object' && p.deletedBy ? <><p className="font-semibold">{p.deletedBy.firstname} {p.deletedBy.lastname}</p><p className="text-xs text-mute">{titleCase(p.deletedBy.role ?? '')} · {p.deletedAt ? dateTime(p.deletedAt) : ''}</p></> : <span className="text-mute">—</span>}</td>
+                  <td className="table-td"><div className="flex justify-end"><button className="btn-primary btn-sm" onClick={() => restore(p)}><LuUndo2 /> Restore</button></div></td>
+                </tr>
+              ))}
+            </tbody></table></div>
+        </div>
       ) : (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto"><table className="w-full min-w-[1080px]">
@@ -76,7 +114,7 @@ export default function Products() {
         onClose={() => setEditing(null)} onSaved={() => { setEditing(null); list.reload(); }} />}
       {managing && <Variants product={managing} onClose={() => setManaging(null)} />}
       <Modal open={!!removing} onClose={() => setRemoving(null)} title="Delete this product?">
-        <p className="text-sm text-mute">{removing?.name} and its variants will be removed from the store. Existing orders keep their own copy of the details.</p>
+        <p className="text-sm text-mute">{removing?.name} will be removed from the store and moved to the Deleted list. The superadmin can restore it. Existing orders keep their own copy of the details.</p>
         <div className="mt-5 flex justify-end gap-2"><button className="btn-ghost" onClick={() => setRemoving(null)}>Cancel</button><button className="btn-danger" onClick={confirmDelete}>Delete product</button></div>
       </Modal>
     </div>

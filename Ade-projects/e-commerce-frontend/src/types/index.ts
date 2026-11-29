@@ -48,6 +48,8 @@ export interface Product {
   ratingCount?: number;
   ratingPositive?: number;
   dealEndsAt?: string | null;
+  deletedAt?: string | null;
+  deletedBy?: { _id: string; firstname: string; lastname: string; role?: string } | string | null;
   createdAt?: string;
 }
 

@@ -22,6 +22,8 @@ export const updateProduct = (id: string, body: Partial<Pick<Product, 'name' | '
   api.put<Product>(`/products/${id}`, body);
 export const addProductImages = (id: string, form: FormData) => api.post<Product>(`/products/${id}/images`, form);
 export const removeProductImage = (id: string, url: string) => api.delete<Product>(`/products/${id}/images`, { url });
+export const listDeletedProducts = (q: ProductQuery = {}) => api.get<Paginated<Product>>('/products/staff/deleted', q);
+export const restoreProduct = (id: string) => api.post<Product>(`/products/${id}/restore`, {});
 export const deleteProduct = (id: string) => api.delete(`/products/${id}`);
 
 export const listVariants = (productId: string) => api.get<Variant[]>(`/variants/product/${productId}`);

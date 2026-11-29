@@ -40,6 +40,13 @@ export class ProductsController {
     return this.productsService.findAll(query);
   }
 
+  @Get('staff/deleted')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.SUPERADMIN)
+  deletedList(@Query() query: QueryProductDto) {
+    return this.productsService.findDeleted(query);
+  }
+
   @Get('staff/list')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.MANAGER, Role.ADMIN, Role.SUPERADMIN)
@@ -81,7 +88,7 @@ export class ProductsController {
 
   @Put(':productId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.MANAGER, Role.ADMIN)
+  @Roles(Role.MANAGER, Role.ADMIN, Role.SUPERADMIN)
   async update(
     @Param('productId') productId: string,
     @Body() dto: UpdateProductDto,
@@ -99,7 +106,7 @@ export class ProductsController {
 
   @Post(':productId/images')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.MANAGER, Role.ADMIN)
+  @Roles(Role.MANAGER, Role.ADMIN, Role.SUPERADMIN)
   @UseInterceptors(FilesInterceptor('images', 10, uploadOptions))
   async addImages(
     @Param('productId') productId: string,
@@ -114,7 +121,7 @@ export class ProductsController {
 
   @Delete(':productId/images')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.MANAGER, Role.ADMIN)
+  @Roles(Role.MANAGER, Role.ADMIN, Role.SUPERADMIN)
   async removeImage(
     @Param('productId') productId: string,
     @Body('url') url: string,
@@ -127,10 +134,19 @@ export class ProductsController {
 
   @Delete(':productId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.MANAGER, Role.ADMIN)
+  @Roles(Role.MANAGER, Role.ADMIN, Role.SUPERADMIN)
   async remove(@Param('productId') productId: string, @CurrentUser() actor: CurrentUserInterface) {
-    const result = await this.productsService.remove(productId);
-    await this.audit.record(actor.id, 'product.delete', { type: 'product', id: productId });
+    const { name, sku, ...result } = await this.productsService.remove(productId, actor.id);
+    await this.audit.record(actor.id, 'product.delete', { type: 'product', id: productId }, { name, sku });
     return result;
+  }
+
+  @Post(':productId/restore')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.SUPERADMIN)
+  async restore(@Param('productId') productId: string, @CurrentUser() actor: CurrentUserInterface) {
+    const product = await this.productsService.restore(productId);
+    await this.audit.record(actor.id, 'product.restore', { type: 'product', id: productId }, pick(product, ['name', 'sku']));
+    return product;
   }
 }

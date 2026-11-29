@@ -243,7 +243,7 @@ const staffView = (p: Rec): Rec => {
 };
 const listProducts = (c: { query: Rec }, staff: boolean) => {
   const q = c.query;
-  let list = load().products.filter((p) => staff || p.isActive);
+  let list = load().products.filter((p) => !p.deletedAt && (staff || p.isActive));
   if (q.search) { const s = String(q.search).toLowerCase(); list = list.filter((p) => `${p.name} ${p.description} ${p.sku}`.toLowerCase().includes(s)); }
   if (q.category) list = list.filter((p) => p.category === q.category);
   if (q.brand) list = list.filter((p) => p.brand === q.brand);
@@ -257,8 +257,27 @@ const listProducts = (c: { query: Rec }, staff: boolean) => {
   return { data: p.slice.map(staff ? staffView : withTaxonomy), meta: { total: p.total, page: p.page, limit: p.limit, totalPages: Math.max(1, Math.ceil(p.total / p.limit)) } };
 };
 on('GET', '/products', (c) => listProducts(c, false));
+on('GET', '/products/staff/deleted', (c) => {
+  guard(c, 'superadmin');
+  const d = load();
+  const who = (id: unknown) => { const u = d.users.find((x) => x.id === id); return u ? { _id: u.id, firstname: u.firstname, lastname: u.lastname, role: u.role } : null; };
+  let list = d.products.filter((p) => p.deletedAt);
+  if (c.query.search) { const s = String(c.query.search).toLowerCase(); list = list.filter((p) => `${p.name} ${p.sku}`.toLowerCase().includes(s)); }
+  list = [...list].sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt)));
+  const p = pagination(list, c.query);
+  return { data: p.slice.map((x) => ({ ...withTaxonomy(x), createdBy: who(x.createdBy), deletedBy: who(x.deletedBy) })), meta: { total: p.total, page: p.page, limit: p.limit, totalPages: Math.max(1, Math.ceil(p.total / p.limit)) } };
+});
+on('POST', '/products/:id/restore', (c) => {
+  const actor = guard(c, 'superadmin');
+  const p = productById(c.params[0]);
+  if (!p || !p.deletedAt) return fail(404, 'Deleted product not found.');
+  p.deletedAt = null; p.deletedBy = null; p.isActive = true;
+  record(actor, 'product.restore', { type: 'product', id: p._id }, { name: p.name, sku: p.sku });
+  save();
+  return withTaxonomy(p);
+});
 on('GET', '/products/staff/list', (c) => { guard(c, 'manager', 'admin', 'superadmin'); return listProducts(c, true); });
-on('GET', '/products/:id', (c) => { const p = productById(c.params[0]); return p ? withTaxonomy(p) : fail(404, 'Product not found'); });
+on('GET', '/products/:id', (c) => { const p = productById(c.params[0]); return p && !p.deletedAt ? withTaxonomy(p) : fail(404, 'Product not found'); });
 const dataUrls = new WeakMap<File, string>();
 const fileUrl = (f: File): string => dataUrls.get(f) ?? '';
 async function toDataUrl(file: File): Promise<string> {
@@ -298,22 +317,27 @@ on('POST', '/products', (c) => {
   return withTaxonomy(p);
 });
 on('PUT', '/products/:id', (c) => {
-  const actor = guard(c, 'manager', 'admin');
+  const actor = guard(c, 'manager', 'admin', 'superadmin');
   const p = productById(c.params[0]);
-  if (!p) return fail(404, 'Product not found');
+  if (!p || p.deletedAt) return fail(404, 'Product not found');
   const nextPrice = c.body.price !== undefined ? Number(c.body.price) : p.price;
   const nextCompare = c.body.comparePrice !== undefined ? Number(c.body.comparePrice) || 0 : p.comparePrice ?? 0;
   if (nextCompare && nextCompare <= nextPrice) return fail(400, 'Original price must be higher than the selling price.');
   const fields = ['name', 'description', 'price', 'comparePrice', 'sku', 'featured', 'isActive', 'category', 'brand'].filter((k) => c.body[k] !== undefined);
+  const before: Rec = {};
+  fields.forEach((k) => { before[k] = p[k]; });
+  const dealBefore = p.dealEndsAt ?? null;
   fields.forEach((k) => { p[k] = c.body[k]; });
   const deal = dealEnd(c.body.dealDays, c.body.dealHours);
-  if (deal !== undefined) { p.dealEndsAt = deal; fields.push('dealEndsAt'); }
-  record(actor, 'product.update', { type: 'product', id: p._id }, { fields });
+  if (deal !== undefined) { p.dealEndsAt = deal; fields.push('dealEndsAt'); before.dealEndsAt = dealBefore; }
+  const changes: Rec = {};
+  fields.forEach((k) => { if (JSON.stringify(before[k]) !== JSON.stringify(p[k])) changes[k] = { from: before[k], to: p[k] }; });
+  record(actor, 'product.update', { type: 'product', id: p._id }, { name: p.name, fields: Object.keys(changes), changes });
   save();
   return withTaxonomy(p);
 });
 on('POST', '/products/:id/images', (c) => {
-  const actor = guard(c, 'manager', 'admin');
+  const actor = guard(c, 'manager', 'admin', 'superadmin');
   const p = productById(c.params[0]);
   if (!p) return fail(404, 'Product not found');
   const added = c.form ? c.form.getAll('images').filter((f): f is File => f instanceof File && f.size > 0).map((f) => fileUrl(f)) : [];
@@ -447,7 +471,7 @@ on('POST', '/products/visual-search', (c) => {
   return out.sort((a, b) => b.similarity - a.similarity).slice(0, 12);
 });
 on('DELETE', '/products/:id/images', (c) => {
-  const actor = guard(c, 'manager', 'admin');
+  const actor = guard(c, 'manager', 'admin', 'superadmin');
   const p = productById(c.params[0]);
   if (!p) return fail(404, 'Product not found');
   p.images = (p.images as string[]).filter((u) => u !== c.body.url);
@@ -456,13 +480,11 @@ on('DELETE', '/products/:id/images', (c) => {
   return withTaxonomy(p);
 });
 on('DELETE', '/products/:id', (c) => {
-  const actor = guard(c, 'manager', 'admin');
-  const d = load();
+  const actor = guard(c, 'manager', 'admin', 'superadmin');
   const p = productById(c.params[0]);
-  if (!p) return fail(404, 'Product not found');
-  d.products = d.products.filter((x) => x._id !== p._id);
-  d.variants = d.variants.filter((v) => v.product !== p._id);
-  record(actor, 'product.delete', { type: 'product', id: p._id }, { name: p.name });
+  if (!p || p.deletedAt) return fail(404, 'Product not found');
+  p.isActive = false; p.deletedAt = nowIso(); p.deletedBy = actor.id;
+  record(actor, 'product.delete', { type: 'product', id: p._id }, { name: p.name, sku: p.sku });
   save();
   return { message: 'Product deleted' };
 });
@@ -889,8 +911,9 @@ on('GET', '/analytics/sales', (c) => {
 on('POST', '/analytics/digest/send', (c) => { const u = guard(c, 'superadmin'); record(u, 'digest.sent', undefined, {}); save(); return { message: 'Weekly digest sent (demo: no email leaves your browser).' }; });
 on('GET', '/audit-logs', (c) => {
   guard(c, 'superadmin');
-  let list = load().audit;
-  if (c.query.action) list = list.filter((a) => a.action === c.query.action);
+  let list = [...load().audit].sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)));
+  if (c.query.action) { const act = String(c.query.action); list = list.filter((a) => (act.endsWith('.') ? String(a.action).startsWith(act) : a.action === act)); }
+  if (c.query.actorId) list = list.filter((a) => a.actorId === c.query.actorId);
   const p = pagination(list, { ...c.query, limit: c.query.limit ?? 20 }, 20);
   return { items: p.slice, total: p.total, page: p.page, limit: p.limit };
 });
