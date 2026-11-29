@@ -69,11 +69,11 @@ export default function Home() {
       <Hero picks={featured.data?.data ?? []} products={fresh.data?.meta.total} categories={cats.data?.length} />
 
       <section className="container-x relative z-10 -mt-8">
-        <div className="card grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="card grid grid-cols-2 gap-x-2 gap-y-1 p-2 lg:grid-cols-4 lg:gap-2 lg:p-3">
           {PERKS.map((p) => (
-            <div key={p.title} className="flex items-start gap-3 rounded-xl p-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-xl text-brand-600">{p.icon}</span>
-              <div><p className="font-display text-sm font-bold">{p.title}</p><p className="text-xs leading-relaxed text-mute">{p.text}</p></div>
+            <div key={p.title} className="flex items-center gap-2.5 rounded-xl p-2 lg:items-start lg:gap-3 lg:p-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-lg text-brand-600 lg:h-11 lg:w-11 lg:text-xl">{p.icon}</span>
+              <div className="min-w-0"><p className="font-display text-[13px] font-bold leading-tight lg:text-sm">{p.title}</p><p className="hidden text-xs leading-relaxed text-mute lg:block">{p.text}</p></div>
             </div>
           ))}
         </div>
