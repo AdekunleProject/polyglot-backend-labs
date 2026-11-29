@@ -19,5 +19,5 @@ export const downloadCsv = (path: '/analytics/staff-activity' | '/analytics/sale
   api.get<string>(path, { from, to, format: 'csv' }, 'text');
 export const sendDigest = () => api.post<{ message?: string }>('/analytics/digest/send');
 
-export const auditLog = (params: { page?: number; limit?: number; action?: string } = {}) =>
+export const auditLog = (params: { page?: number; limit?: number; action?: string; actorId?: string } = {}) =>
   api.get<Page<AuditEntry>>('/audit-logs', params);
