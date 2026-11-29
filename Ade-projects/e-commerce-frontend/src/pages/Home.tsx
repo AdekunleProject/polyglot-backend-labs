@@ -1,16 +1,10 @@
 import { Link } from 'react-router-dom';
-import { LuArrowRight, LuHeadphones, LuRotateCcw, LuShieldCheck, LuSparkles, LuTruck, LuWatch, LuSmartphone, LuLaptop, LuShirt, LuHouse, LuFootprints, LuBriefcase, LuFlower } from 'react-icons/lu';
+import { LuArrowRight, LuHeadphones, LuRotateCcw, LuShieldCheck, LuSparkles, LuTruck } from 'react-icons/lu';
 import { listBrands, listCategories, listProducts } from '../api/catalog';
 import { ErrorState, SectionHead, useAsync } from '../components/ui';
 import { ProductCard, ProductGrid, ProductRail, ProductGridSkeleton, ProductImage } from '../components/ProductCard';
 import { money } from '../lib/format';
 import type { Product } from '../types';
-
-const CAT_ICONS: Record<string, JSX.Element> = {
-  'Phones & Tablets': <LuSmartphone />, Computing: <LuLaptop />, Audio: <LuHeadphones />, Watches: <LuWatch />,
-  Fashion: <LuShirt />, Footwear: <LuFootprints />, 'Home & Living': <LuHouse />, Beauty: <LuFlower />, Bags: <LuBriefcase />,
-};
-const CAT_TONES = ['from-violet-500 to-fuchsia-500', 'from-sky-500 to-indigo-500', 'from-rose-500 to-orange-400', 'from-emerald-500 to-sky-500', 'from-fuchsia-500 to-pink-500', 'from-amber-500 to-rose-500', 'from-teal-500 to-indigo-500', 'from-pink-500 to-violet-500', 'from-slate-600 to-violet-600'];
 
 function Hero({ picks, products, categories }: { picks: Product[]; products?: number; categories?: number }) {
   return (
@@ -81,23 +75,6 @@ export default function Home() {
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-xl text-brand-600">{p.icon}</span>
               <div><p className="font-display text-sm font-bold">{p.title}</p><p className="text-xs leading-relaxed text-mute">{p.text}</p></div>
             </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="container-x mt-20">
-        <SectionHead eyebrow="Browse" title="Shop by category" action={<Link to="/shop" className="hidden text-sm font-semibold text-brand-600 hover:underline sm:block">View all →</Link>} />
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-3 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-5 xl:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] [&::-webkit-scrollbar]:hidden">
-          {(cats.data ?? []).map((c, i) => (
-            <Link key={c._id} to={`/shop?category=${c._id}`} className="group relative w-40 shrink-0 snap-start overflow-hidden md:w-auto rounded-2xl p-5 text-white shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-lift">
-              <div className={`absolute inset-0 bg-gradient-to-br ${CAT_TONES[i % CAT_TONES.length]}`} />
-              <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/15 transition duration-500 group-hover:scale-150" />
-              <div className="relative">
-                <span className="text-3xl">{CAT_ICONS[c.name] ?? <LuSparkles />}</span>
-                <p className="mt-6 font-display text-base font-bold leading-tight">{c.name}</p>
-                <p className="mt-1 flex items-center gap-1 text-xs text-white/80 opacity-0 transition group-hover:opacity-100">Explore <LuArrowRight /></p>
-              </div>
-            </Link>
           ))}
         </div>
       </section>
