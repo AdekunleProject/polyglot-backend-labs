@@ -298,7 +298,7 @@ on('POST', '/products', (c) => {
   return withTaxonomy(p);
 });
 on('PUT', '/products/:id', (c) => {
-  const actor = guard(c, 'manager');
+  const actor = guard(c, 'manager', 'admin');
   const p = productById(c.params[0]);
   if (!p) return fail(404, 'Product not found');
   const nextPrice = c.body.price !== undefined ? Number(c.body.price) : p.price;
@@ -313,7 +313,7 @@ on('PUT', '/products/:id', (c) => {
   return withTaxonomy(p);
 });
 on('POST', '/products/:id/images', (c) => {
-  const actor = guard(c, 'manager');
+  const actor = guard(c, 'manager', 'admin');
   const p = productById(c.params[0]);
   if (!p) return fail(404, 'Product not found');
   const added = c.form ? c.form.getAll('images').filter((f): f is File => f instanceof File && f.size > 0).map((f) => fileUrl(f)) : [];
@@ -447,7 +447,7 @@ on('POST', '/products/visual-search', (c) => {
   return out.sort((a, b) => b.similarity - a.similarity).slice(0, 12);
 });
 on('DELETE', '/products/:id/images', (c) => {
-  const actor = guard(c, 'manager');
+  const actor = guard(c, 'manager', 'admin');
   const p = productById(c.params[0]);
   if (!p) return fail(404, 'Product not found');
   p.images = (p.images as string[]).filter((u) => u !== c.body.url);
@@ -456,7 +456,7 @@ on('DELETE', '/products/:id/images', (c) => {
   return withTaxonomy(p);
 });
 on('DELETE', '/products/:id', (c) => {
-  const actor = guard(c, 'manager');
+  const actor = guard(c, 'manager', 'admin');
   const d = load();
   const p = productById(c.params[0]);
   if (!p) return fail(404, 'Product not found');

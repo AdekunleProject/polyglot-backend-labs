@@ -6,6 +6,7 @@ import * as cat from '../../api/catalog';
 import { errorMessage } from '../../api/client';
 import { PriceTag, ProductImage } from '../../components/ProductCard';
 import { Alert, EmptyState, ErrorState, Field, Modal, PageLoader, Pager, StatusBadge, useAsync } from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { dateShort, dateTime, idOf, money, nameOf, timeLeftText } from '../../lib/format';
 import type { Brand, Category, Product, Variant } from '../../types';
@@ -15,6 +16,9 @@ const LIMIT = 10;
 
 export default function Products() {
   const toast = useToast();
+  const { user } = useAuth();
+  const isManager = user?.role === 'manager';
+  const canEdit = isManager || user?.role === 'admin';
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -34,8 +38,8 @@ export default function Products() {
 
   return (
     <div>
-      <PageHead title="Products" sub="Create, edit and stock the catalogue. Changes are recorded in the audit log."
-        action={<button className="btn-primary" onClick={() => setEditing('new')}><LuPlus /> New product</button>} />
+      <PageHead title="Products" sub={isManager ? 'Create, edit and stock the catalogue. Changes are recorded in the audit log.' : canEdit ? 'Edit deal times, prices and photos, or remove any product. Changes are recorded in the audit log.' : 'View-only overview of every product, who added it and when its deal ends.'}
+        action={isManager ? <button className="btn-primary" onClick={() => setEditing('new')}><LuPlus /> New product</button> : undefined} />
       <div className="relative mb-4 max-w-md">
         <LuSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-mute" />
         <input className="field pl-10" placeholder="Search by name or SKU" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search products" />
@@ -57,9 +61,9 @@ export default function Products() {
                   <td className="table-td text-sm">{p.dealEndsAt ? <><p className="font-semibold">{dateTime(p.dealEndsAt)}</p><p className={`text-xs font-semibold ${new Date(p.dealEndsAt).getTime() > Date.now() ? 'text-flame-500' : 'text-mute'}`}>{timeLeftText(p.dealEndsAt)}</p></> : <span className="text-mute">No deal</span>}</td>
                   <td className="table-td"><div className="flex gap-1.5"><StatusBadge tone={p.isActive ? 'green' : 'gray'}>{p.isActive ? 'Active' : 'Hidden'}</StatusBadge>{p.featured && <StatusBadge tone="violet">Featured</StatusBadge>}</div></td>
                   <td className="table-td"><div className="flex justify-end gap-1.5">
-                    <button className="btn-ghost btn-sm" onClick={() => setManaging(p)}><LuLayers /> Variants</button>
-                    <button className="btn-ghost btn-sm" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p)}><LuPencil /></button>
-                    <button className="btn-ghost btn-sm text-rose-600" aria-label={`Delete ${p.name}`} onClick={() => setRemoving(p)}><LuTrash2 /></button>
+                    {isManager && <button className="btn-ghost btn-sm" onClick={() => setManaging(p)}><LuLayers /> Variants</button>}
+                    {canEdit && <button className="btn-ghost btn-sm" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p)}><LuPencil /></button>}
+                    {canEdit && <button className="btn-ghost btn-sm text-rose-600" aria-label={`Delete ${p.name}`} onClick={() => setRemoving(p)}><LuTrash2 /></button>}
                   </div></td>
                 </tr>
               ))}

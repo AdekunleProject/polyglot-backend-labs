@@ -13,7 +13,7 @@ interface Item { to: string; label: string; icon: IconType; roles: Role[]; end?:
 const ALL: Role[] = ['manager', 'admin', 'superadmin'];
 const ITEMS: Item[] = [
   { to: '/admin', label: 'Overview', icon: LuLayoutDashboard, roles: ALL, end: true },
-  { to: '/admin/products', label: 'Products', icon: LuBoxes, roles: ['manager'] },
+  { to: '/admin/products', label: 'Products', icon: LuBoxes, roles: ALL },
   { to: '/admin/catalog', label: 'Brands & categories', icon: LuTags, roles: ALL },
   { to: '/admin/orders', label: 'Orders', icon: LuPackage, roles: ALL },
   { to: '/admin/payments', label: 'Payments', icon: LuBadgeDollarSign, roles: ['admin', 'superadmin'] },

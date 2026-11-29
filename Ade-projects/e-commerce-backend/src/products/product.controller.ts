@@ -81,7 +81,7 @@ export class ProductsController {
 
   @Put(':productId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.MANAGER)
+  @Roles(Role.MANAGER, Role.ADMIN)
   async update(
     @Param('productId') productId: string,
     @Body() dto: UpdateProductDto,
@@ -99,7 +99,7 @@ export class ProductsController {
 
   @Post(':productId/images')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.MANAGER)
+  @Roles(Role.MANAGER, Role.ADMIN)
   @UseInterceptors(FilesInterceptor('images', 10, uploadOptions))
   async addImages(
     @Param('productId') productId: string,
@@ -114,7 +114,7 @@ export class ProductsController {
 
   @Delete(':productId/images')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.MANAGER)
+  @Roles(Role.MANAGER, Role.ADMIN)
   async removeImage(
     @Param('productId') productId: string,
     @Body('url') url: string,
@@ -127,7 +127,7 @@ export class ProductsController {
 
   @Delete(':productId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.MANAGER)
+  @Roles(Role.MANAGER, Role.ADMIN)
   async remove(@Param('productId') productId: string, @CurrentUser() actor: CurrentUserInterface) {
     const result = await this.productsService.remove(productId);
     await this.audit.record(actor.id, 'product.delete', { type: 'product', id: productId });
