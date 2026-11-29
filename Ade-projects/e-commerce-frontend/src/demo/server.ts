@@ -16,7 +16,7 @@ let resetEmail: string | null = null;
 function normalise(d: Db): Db {
   d.products.forEach((p: Rec) => { if (Array.isArray(p.images) && p.images.some((u: unknown) => typeof u === 'string' && u.startsWith('blob:'))) p.images = [productArt(String(p.name), 'cart')]; });
   if (!d.reviews) seedReviews(d);
-  d.products.forEach((p: Rec) => { if (p.ratingPositive === undefined) refreshRating(d, p._id); if (p.dealEndsAt === undefined) p.dealEndsAt = null; });
+  d.products.forEach((p: Rec) => { if (p.ratingPositive === undefined) refreshRating(d, p._id); if (p.dealEndsAt === undefined) p.dealEndsAt = null; if (p.soldCount === undefined) p.soldCount = 0; if (p.blackFriday === undefined) p.blackFriday = false; });
   d.orders.forEach((o) => { if (o.status === 'delivered' && !o.deliveredAt) o.deliveredAt = o.updatedAt ?? o.createdAt; });
   return d;
 }
@@ -241,6 +241,12 @@ const staffView = (p: Rec): Rec => {
   const u = load().users.find((x) => x.id === p.createdBy);
   return { ...withTaxonomy(p), createdBy: u ? { _id: u.id, firstname: u.firstname, lastname: u.lastname } : null };
 };
+const dealError = (blackFriday: unknown, price: number, compare: number): string | null => {
+  if (!blackFriday) return null;
+  if (!compare || compare <= price) return 'A Black Friday deal needs an original price higher than the selling price.';
+  const off = Math.round((1 - price / compare) * 100);
+  return off > 75 ? `Black Friday deals can be at most 75% off. This one is ${off}%.` : null;
+};
 const listProducts = (c: { query: Rec }, staff: boolean) => {
   const q = c.query;
   let list = load().products.filter((p) => !p.deletedAt && (staff || p.isActive));
@@ -250,6 +256,7 @@ const listProducts = (c: { query: Rec }, staff: boolean) => {
   if (q.minPrice) list = list.filter((p) => p.price >= Number(q.minPrice));
   if (q.maxPrice) list = list.filter((p) => p.price <= Number(q.maxPrice));
   if (q.featured === 'true') list = list.filter((p) => p.featured);
+  if (q.blackFriday === 'true') list = list.filter((p) => p.blackFriday);
   const key = q.sortBy ?? 'createdAt';
   const dir = q.sortOrder === 'asc' ? 1 : -1;
   list = [...list].sort((a, b) => (a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0) * dir);
@@ -306,9 +313,12 @@ on('POST', '/products', (c) => {
   if (!(price > 0)) return fail(400, 'price must be a positive number');
   const compare = Number(f.get('comparePrice') ?? 0) || 0;
   if (compare && compare <= price) return fail(400, 'Original price must be higher than the selling price.');
+  const bf = f.get('blackFriday') === 'true';
+  const bfErr = dealError(bf, price, compare);
+  if (bfErr) return fail(400, bfErr);
   const sku = String(f.get('sku') ?? `HSA-${Date.now().toString().slice(-6)}`);
   if (load().products.some((p) => p.sku === sku)) return fail(409, 'A product with this SKU already exists');
-  const p: Rec = { _id: newId(name), createdBy: actor.id, comparePrice: compare, name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), sku, description: String(f.get('description') ?? ''), price, discountPrice: 0, images: imagesFromForm(f, name), category: String(f.get('category') ?? ''), brand: String(f.get('brand') ?? ''), featured: f.get('featured') === 'true', isActive: true, createdAt: nowIso() };
+  const p: Rec = { _id: newId(name), createdBy: actor.id, comparePrice: compare, name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), sku, description: String(f.get('description') ?? ''), price, discountPrice: 0, images: imagesFromForm(f, name), category: String(f.get('category') ?? ''), brand: String(f.get('brand') ?? ''), featured: f.get('featured') === 'true', blackFriday: bf, soldCount: 0, isActive: true, createdAt: nowIso() };
   const deal = f.get('dealDays') !== null || f.get('dealHours') !== null ? dealEnd(f.get('dealDays') ?? undefined, f.get('dealHours') ?? undefined) : undefined;
   p.dealEndsAt = deal ?? null;
   load().products.unshift(p);
@@ -323,7 +333,9 @@ on('PUT', '/products/:id', (c) => {
   const nextPrice = c.body.price !== undefined ? Number(c.body.price) : p.price;
   const nextCompare = c.body.comparePrice !== undefined ? Number(c.body.comparePrice) || 0 : p.comparePrice ?? 0;
   if (nextCompare && nextCompare <= nextPrice) return fail(400, 'Original price must be higher than the selling price.');
-  const fields = ['name', 'description', 'price', 'comparePrice', 'sku', 'featured', 'isActive', 'category', 'brand'].filter((k) => c.body[k] !== undefined);
+  const bfErr = dealError(c.body.blackFriday !== undefined ? c.body.blackFriday : p.blackFriday, nextPrice, nextCompare);
+  if (bfErr) return fail(400, bfErr);
+  const fields = ['name', 'description', 'price', 'comparePrice', 'sku', 'featured', 'blackFriday', 'isActive', 'category', 'brand'].filter((k) => c.body[k] !== undefined);
   const before: Rec = {};
   fields.forEach((k) => { before[k] = p[k]; });
   const dealBefore = p.dealEndsAt ?? null;
@@ -659,6 +671,7 @@ function settle(pay: Rec) {
   const o = load().orders.find((x) => x._id === pay.order)!;
   pay.status = 'PAID'; pay.paidAt = nowIso();
   o.paymentStatus = 'paid'; o.updatedAt = nowIso();
+  (o.items as Rec[]).forEach((i) => { const pr = productById(i.productId); if (pr) pr.soldCount = (pr.soldCount ?? 0) + i.quantity; });
   notify(o.user, 'PAYMENT_SUCCESS', 'Payment received', 'Thank you. Your payment was confirmed.', `/orders/${o._id}`);
   staffIds('admin', 'superadmin').forEach((id) => notify(id, 'PAYMENT_SUCCESS', 'Payment received', 'A customer payment was confirmed.', '/admin/payments'));
 }

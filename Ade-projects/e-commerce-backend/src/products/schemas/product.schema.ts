@@ -76,6 +76,14 @@ export class Product extends Document {
   })
   featured!: boolean;
 
+  // Part of the Black Friday deals. Needs an original price and at most 75% off.
+  @Prop({ default: false })
+  blackFriday!: boolean;
+
+  // Units sold in paid orders. Drives the best sellers list.
+  @Prop({ default: 0, min: 0 })
+  soldCount!: number;
+
   @Prop({ default: 0, min: 0, max: 5 })
   ratingAverage!: number;
 

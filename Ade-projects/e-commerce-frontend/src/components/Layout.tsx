@@ -231,6 +231,8 @@ export function Footer() {
           <ul className="space-y-2 text-sm">
             <li><Link to="/shop" className="hover:text-white">All products</Link></li>
             <li><Link to="/shop?featured=true" className="hover:text-white">Featured</Link></li>
+            <li><Link to="/deals" className="hover:text-white">Black Friday deals</Link></li>
+            <li><Link to="/best-sellers" className="hover:text-white">Best sellers</Link></li>
             <li><Link to="/cart" className="hover:text-white">Your cart</Link></li>
             <li><Link to="/orders" className="hover:text-white">Track an order</Link></li>
           </ul>

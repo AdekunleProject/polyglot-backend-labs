@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { LuPlus, LuShoppingBag, LuStar } from 'react-icons/lu';
 import { listVariants } from '../api/catalog';
 import { errorMessage } from '../api/client';
-import { money, nameOf, percentOff } from '../lib/format';
+import { money, nameOf, percentOff, soldLabel } from '../lib/format';
 import { productArt } from '../lib/art';
 import { Countdown } from './Countdown';
 import { RatingLine } from './Reviews';
@@ -68,7 +68,7 @@ export function PriceTag({ price, compare, size = 'md', className = '' }: { pric
   );
 }
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, showSold = false }: { product: Product; showSold?: boolean }) {
   return (
     <Link to={`/product/${product._id}`} className="group card flex h-full flex-col overflow-hidden transition duration-300 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none max-lg:backdrop-blur-none lg:hover:-translate-y-1.5 lg:hover:shadow-lift">
       <div className="relative aspect-square overflow-hidden bg-brand-50 max-lg:rounded-xl">
@@ -84,6 +84,7 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="hidden truncate text-[11px] font-bold uppercase tracking-wider text-brand-600 lg:block">{nameOf(product.brand) || nameOf(product.category)}</p>
         <h3 className="line-clamp-1 font-display text-sm font-semibold leading-snug lg:mt-1 lg:line-clamp-2 lg:min-h-[2.6rem] lg:text-[15px]">{product.name}</h3>
         <RatingLine average={product.ratingAverage} count={product.ratingCount} positive={product.ratingPositive} className={`mt-1 lg:mt-1.5 ${product.ratingCount ? '' : 'max-lg:hidden'}`} />
+        {showSold && (product.soldCount ?? 0) > 0 && <p className="mt-0.5 text-[11px] font-semibold text-flame-500">{soldLabel(product.soldCount)} sold</p>}
         <div className="flex items-end justify-between gap-2 pt-1.5 lg:mt-auto lg:pt-3">
           <PriceTag price={product.price} compare={product.comparePrice} className="min-w-0" />
           <CartPlusButton product={product} />
@@ -109,7 +110,7 @@ export function ProductRail({ children, className = '' }: { children: ReactNode[
 
 /** Products in a plain grid: two across on a phone, more as the screen widens. */
 export function ProductGrid({ children, className = '' }: { children: ReactNode[] | ReactNode; className?: string }) {
-  return <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 ${className}`}>{children}</div>;
+  return <div className={`grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5 ${className}`}>{children}</div>;
 }
 
 export function ProductGridSkeleton({ n = 8 }: { n?: number }) {

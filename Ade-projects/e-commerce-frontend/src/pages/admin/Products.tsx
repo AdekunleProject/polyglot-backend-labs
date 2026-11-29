@@ -97,7 +97,7 @@ export default function Products() {
                   <td className="table-td font-semibold"><PriceTag price={p.price} compare={p.comparePrice} /></td>
                   <td className="table-td text-sm">{typeof p.createdBy === 'object' && p.createdBy ? <><p className="font-semibold">{p.createdBy.firstname} {p.createdBy.lastname}</p><p className="text-xs text-mute">{dateShort(p.createdAt)}</p></> : <span className="text-mute">—</span>}</td>
                   <td className="table-td text-sm">{p.dealEndsAt ? <><p className="font-semibold">{dateTime(p.dealEndsAt)}</p><p className={`text-xs font-semibold ${new Date(p.dealEndsAt).getTime() > Date.now() ? 'text-flame-500' : 'text-mute'}`}>{timeLeftText(p.dealEndsAt)}</p></> : <span className="text-mute">No deal</span>}</td>
-                  <td className="table-td"><div className="flex gap-1.5"><StatusBadge tone={p.isActive ? 'green' : 'gray'}>{p.isActive ? 'Active' : 'Hidden'}</StatusBadge>{p.featured && <StatusBadge tone="violet">Featured</StatusBadge>}</div></td>
+                  <td className="table-td"><div className="flex gap-1.5"><StatusBadge tone={p.isActive ? 'green' : 'gray'}>{p.isActive ? 'Active' : 'Hidden'}</StatusBadge>{p.featured && <StatusBadge tone="violet">Featured</StatusBadge>}{p.blackFriday && <StatusBadge tone="red">Black Friday</StatusBadge>}</div></td>
                   <td className="table-td"><div className="flex justify-end gap-1.5">
                     {isManager && <button className="btn-ghost btn-sm" onClick={() => setManaging(p)}><LuLayers /> Variants</button>}
                     {canEdit && <button className="btn-ghost btn-sm" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p)}><LuPencil /></button>}
@@ -124,7 +124,7 @@ export default function Products() {
 function ProductForm({ product, brands, categories, onClose, onSaved }: { product: Product | null; brands: Brand[]; categories: Category[]; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
   const [f, setF] = useState({ name: product?.name ?? '', sku: product?.sku ?? '', price: String(product?.price ?? ''), description: product?.description ?? '',
-    category: idOf(product?.category as Category | string | undefined), brand: idOf(product?.brand as Brand | string | undefined), featured: !!product?.featured, isActive: product?.isActive ?? true, dealDays: '', dealHours: '', comparePrice: product?.comparePrice ? String(product.comparePrice) : '' });
+    category: idOf(product?.category as Category | string | undefined), brand: idOf(product?.brand as Brand | string | undefined), featured: !!product?.featured, blackFriday: !!product?.blackFriday, isActive: product?.isActive ?? true, dealDays: '', dealHours: '', comparePrice: product?.comparePrice ? String(product.comparePrice) : '' });
   const [files, setFiles] = useState<File[]>([]);
   const [photos, setPhotos] = useState<string[]>(product?.images ?? []);
   const [busy, setBusy] = useState(false);
@@ -136,6 +136,11 @@ function ProductForm({ product, brands, categories, onClose, onSaved }: { produc
     setErr('');
     if (!f.name.trim() || !f.sku.trim() || !(Number(f.price) > 0) || !f.category || !f.brand || !f.description.trim()) { setErr('Name, SKU, price, category, brand and description are all required.'); return; }
     if (f.comparePrice.trim() && !(Number(f.comparePrice) > Number(f.price))) { setErr('Original price must be higher than the selling price, or leave it empty.'); return; }
+    if (f.blackFriday) {
+      const off = Math.round((1 - Number(f.price) / Number(f.comparePrice)) * 100);
+      if (!f.comparePrice.trim() || !(Number(f.comparePrice) > Number(f.price))) { setErr('A Black Friday deal needs an original price higher than the selling price.'); return; }
+      if (off > 75) { setErr(`Black Friday deals can be at most 75% off. This one is ${off}%.`); return; }
+    }
     setBusy(true);
     const hasDeal = f.dealDays.trim() !== '' || f.dealHours.trim() !== '';
     const days = Math.max(0, Math.floor(Number(f.dealDays) || 0));
@@ -144,7 +149,7 @@ function ProductForm({ product, brands, categories, onClose, onSaved }: { produc
     const dealPayload = hasDeal ? { dealDays: days, dealHours: hours } : {};
     try {
       if (product) {
-        await cat.updateProduct(product._id, { name: f.name.trim(), sku: f.sku.trim(), price: Number(f.price), description: f.description.trim(), category: f.category, brand: f.brand, featured: f.featured, isActive: f.isActive, comparePrice: Number(f.comparePrice) || 0, ...dealPayload });
+        await cat.updateProduct(product._id, { name: f.name.trim(), sku: f.sku.trim(), price: Number(f.price), description: f.description.trim(), category: f.category, brand: f.brand, featured: f.featured, blackFriday: f.blackFriday, isActive: f.isActive, comparePrice: Number(f.comparePrice) || 0, ...dealPayload });
         if (files.length) {
           const fd = new FormData();
           files.forEach((file) => fd.append('images', file));
@@ -155,7 +160,7 @@ function ProductForm({ product, brands, categories, onClose, onSaved }: { produc
       } else {
         const fd = new FormData();
         fd.append('name', f.name.trim()); fd.append('sku', f.sku.trim()); fd.append('price', f.price); fd.append('description', f.description.trim());
-        fd.append('category', f.category); fd.append('brand', f.brand); fd.append('featured', String(f.featured));
+        fd.append('category', f.category); fd.append('brand', f.brand); fd.append('featured', String(f.featured)); fd.append('blackFriday', String(f.blackFriday));
         if (f.comparePrice.trim()) fd.append('comparePrice', f.comparePrice);
         if (hasDeal) { fd.append('dealDays', String(days)); fd.append('dealHours', String(hours)); }
         files.forEach((file) => fd.append('images', file));
@@ -206,6 +211,7 @@ function ProductForm({ product, brands, categories, onClose, onSaved }: { produc
         </div>
         <div className="flex flex-wrap gap-6 text-sm font-medium">
           <label className="flex items-center gap-2"><input type="checkbox" checked={f.featured} onChange={(e) => set('featured', e.target.checked)} className="h-4 w-4 accent-brand-600" /> Featured on the home page</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={f.blackFriday} onChange={(e) => set('blackFriday', e.target.checked)} className="h-4 w-4 accent-brand-600" /> Black Friday deal {f.blackFriday && Number(f.comparePrice) > Number(f.price) ? <span className="text-xs font-semibold text-emerald-700">({Math.round((1 - Number(f.price) / Number(f.comparePrice)) * 100)}% off)</span> : <span className="text-xs font-normal text-mute">(needs an original price, at most 75% off)</span>}</label>
           {product && <label className="flex items-center gap-2"><input type="checkbox" checked={f.isActive} onChange={(e) => set('isActive', e.target.checked)} className="h-4 w-4 accent-brand-600" /> Visible in the store</label>}
         </div>
         <div className="flex justify-end gap-2 pt-2"><button type="button" className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={busy}>{busy ? 'Saving…' : product ? 'Save changes' : 'Create product'}</button></div>

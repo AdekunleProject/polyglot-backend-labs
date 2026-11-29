@@ -32,7 +32,12 @@ export class QueryProductDto extends PaginationQueryDto {
   maxPrice?: number;
 
   @IsOptional()
-  @Transform(({ value }) => value === 'true')
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) => (obj[key] === undefined ? undefined : obj[key] === true || obj[key] === 'true'))
   @IsBoolean()
   featured?: boolean;
+
+  @IsOptional()
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) => (obj[key] === undefined ? undefined : obj[key] === true || obj[key] === 'true'))
+  @IsBoolean()
+  blackFriday?: boolean;
 }

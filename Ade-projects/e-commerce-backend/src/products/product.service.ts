@@ -37,6 +37,20 @@ export function parseSignature(raw?: string | number[]): number[] | undefined {
   throw new BadRequestException('Invalid visual signature.');
 }
 
+const MAX_DEAL_OFF = 75;
+
+/** A Black Friday deal must show a real saving, and never more than 75% off. */
+function checkDeal(blackFriday: boolean | undefined, price: number, compare: number) {
+  if (!blackFriday) return;
+  if (!compare || compare <= price) {
+    throw new BadRequestException('A Black Friday deal needs an original price higher than the selling price.');
+  }
+  const off = Math.round((1 - price / compare) * 100);
+  if (off > MAX_DEAL_OFF) {
+    throw new BadRequestException(`Black Friday deals can be at most ${MAX_DEAL_OFF}% off. This one is ${off}%.`);
+  }
+}
+
 @Injectable()
 export class ProductsService {
   constructor(
@@ -49,6 +63,7 @@ export class ProductsService {
     if (dto.comparePrice && dto.comparePrice <= dto.price) {
       throw new BadRequestException('Original price must be higher than the selling price.');
     }
+    checkDeal(dto.blackFriday, dto.price, dto.comparePrice ?? 0);
     const slug = slugify(dto.name, {
       lower: true,
       strict: true,
@@ -113,6 +128,10 @@ export class ProductsService {
 
     if (query.featured !== undefined) {
       filter.featured = query.featured;
+    }
+
+    if (query.blackFriday !== undefined) {
+      filter.blackFriday = query.blackFriday;
     }
 
     const { skip, limit } = getPagination(query.page, query.limit);
@@ -187,13 +206,14 @@ export class ProductsService {
     if (exists) {
       throw new BadRequestException('Product already exists.');
     }
-    if (update.price !== undefined || update.comparePrice !== undefined) {
-      const current = await this.productModel.findById(productId).select('price comparePrice');
+    if (update.price !== undefined || update.comparePrice !== undefined || update.blackFriday !== undefined) {
+      const current = await this.productModel.findById(productId).select('price comparePrice blackFriday');
       const price = update.price ?? current?.price ?? 0;
       const compare = update.comparePrice ?? current?.comparePrice ?? 0;
       if (compare && compare <= price) {
         throw new BadRequestException('Original price must be higher than the selling price.');
       }
+      checkDeal(update.blackFriday ?? current?.blackFriday, price, compare);
     }
     const { dealDays, dealHours, ...fields } = update;
     const data: Record<string, unknown> = { ...fields };

@@ -9,6 +9,7 @@ import { PayStackService } from './paystack.service';
 import { Payment, PaymentSchema } from './schemas/payment.schema';
 import { Order, OrderSchema } from '../orders/schemas/order.schema';
 import { User, UserSchema } from '../users/schemas/user.schema';
+import { Product, ProductSchema } from '../products/schemas/product.schema';
 import { UsersModule } from 'src/users/user.module';
 import { CartModule } from 'src/cart/cart.module';
 import { FileUpload } from 'src/aws/aws.file-upload';
@@ -29,6 +30,7 @@ import { NotificationsModule } from 'src/notifications/notification.module';
       { name: Payment.name, schema: PaymentSchema },
       { name: Order.name, schema: OrderSchema },
       { name: User.name, schema: UserSchema },
+      { name: Product.name, schema: ProductSchema },
     ]),
     UsersModule,
     CartModule,

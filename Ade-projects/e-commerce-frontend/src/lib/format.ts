@@ -42,6 +42,8 @@ export const ORDER_STEPS: OrderStatus[] = ['pending', 'processing', 'shipped', '
 export const isStaff = (role?: Role) => role === 'manager' || role === 'admin' || role === 'superadmin';
 export const ROLE_LABEL: Record<Role, string> = { superadmin: 'Super admin', admin: 'Admin', manager: 'Manager', customer: 'Customer' };
 
+/** 1,234 sold becomes "1.2K+". */
+export const soldLabel = (n = 0) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K+` : String(n));
 export const nameOf = (x?: string | Brand | Category | null): string => (x && typeof x === 'object' ? x.name : '');
 export const idOf = (x?: string | { _id: string } | null): string => (x && typeof x === 'object' ? x._id : x ?? '');
 

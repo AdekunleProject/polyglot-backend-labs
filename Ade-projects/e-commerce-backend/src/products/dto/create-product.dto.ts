@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsInt,
   IsMongoId,
   IsNotEmpty,
@@ -23,6 +25,21 @@ export class CreateProductDto {
   @Min(0)
   @Max(23)
   dealHours?: number;
+
+  @IsOptional()
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) => (obj[key] === undefined ? undefined : obj[key] === true || obj[key] === 'true'))
+  @IsBoolean()
+  blackFriday?: boolean;
+
+  @IsOptional()
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) => (obj[key] === undefined ? undefined : obj[key] === true || obj[key] === 'true'))
+  @IsBoolean()
+  featured?: boolean;
+
+  @IsOptional()
+  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) => (obj[key] === undefined ? undefined : obj[key] === true || obj[key] === 'true'))
+  @IsBoolean()
+  isActive?: boolean;
 
   @IsOptional()
   @IsString()

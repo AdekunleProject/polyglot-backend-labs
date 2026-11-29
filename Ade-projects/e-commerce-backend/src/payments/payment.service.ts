@@ -21,6 +21,7 @@ import {
   PaymentStatus as OrderPaymentStatus,
 } from '../orders/schemas/order.schema';
 
+import { Product } from '../products/schemas/product.schema';
 import { InitializePaymentDto } from './dto/initialize-payment.dto';
 import { PayStackService } from './paystack.service';
 import * as crypto from 'crypto';
@@ -38,6 +39,7 @@ export class PaymentsService {
   constructor(
     @InjectModel(Payment.name) private readonly paymentModel: Model<Payment>,
     @InjectModel(Order.name) private readonly orderService: Model<Order>,
+    @InjectModel(Product.name) private readonly productModel: Model<Product>,
     // private readonly userSerivce: Model<UserDocument>,
     @InjectConnection()
     private readonly connection: Connection,
@@ -47,6 +49,19 @@ export class PaymentsService {
     private readonly fileUpload: FileUpload,
     private readonly notificationsService: NotificationsService,
   ) {}
+
+  /** Adds the units in a paid order to each product's sold count. Never blocks a payment. */
+  private async recordSales(orderId: Types.ObjectId | string) {
+    try {
+      const order = await this.orderService.findById(orderId).select('items.productId items.quantity').lean();
+      if (!order?.items?.length) return;
+      await this.productModel.bulkWrite(
+        order.items.map((i) => ({ updateOne: { filter: { _id: i.productId }, update: { $inc: { soldCount: i.quantity } } } })),
+      );
+    } catch {
+      // The sold count is only a ranking aid.
+    }
+  }
 
   async initializePayment(userId: string, dto: InitializePaymentDto) {
     const session = await this.connection.startSession();
@@ -251,6 +266,7 @@ export class PaymentsService {
       );
 
       await session.commitTransaction();
+      await this.recordSales(paymentInSession.order);
 
       await this.notificationsService.notifyUser(
         paymentInSession.user.toString(),
@@ -521,6 +537,7 @@ export class PaymentsService {
         },
       },
     );
+    await this.recordSales(payment.order);
 
     await this.notificationsService.notifyUser(
       payment.user.toString(),

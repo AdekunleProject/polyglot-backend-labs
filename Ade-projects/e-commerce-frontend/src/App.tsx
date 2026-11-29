@@ -6,6 +6,7 @@ import { PageLoader } from './components/ui';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
 import Categories from './pages/Categories';
+import Collection from './pages/Collection';
 import ProductDetail from './pages/ProductDetail';
 import Cart from './pages/Cart';
 import Login from './pages/Login';
@@ -76,6 +77,8 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="shop" element={<Shop />} />
           <Route path="categories" element={<Categories />} />
+          <Route path="deals" element={<Collection kind="deals" />} />
+          <Route path="best-sellers" element={<Collection kind="best" />} />
           <Route path="product/:id" element={<ProductDetail />} />
           <Route path="payment/return" element={<PaymentReturn />} />
           <Route element={<RequireAuth roles={['customer']} />}>

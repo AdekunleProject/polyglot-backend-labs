@@ -49,6 +49,7 @@ const SPECS: Record<string, Spec> = {
 };
 
 // name, category, brand, price (naira), spec, featured, blurb
+const OFFS = [0.75, 0.6, 0.5, 0.45, 0.4, 0.35, 0.3];
 const PRODUCTS: [string, string, string, number, string, boolean, string][] = [
   ['Nova X12 Smartphone', 'Phones & Tablets', 'Nova', 485000, 'phone', true, 'A 6.7-inch AMOLED display, a 50MP camera system and two-day battery life in a slim aluminium body.'],
   ['Pulse Lite 5G', 'Phones & Tablets', 'Pulse', 215000, 'phone', false, 'Fast 5G, a bright 120Hz screen and a camera that handles Lagos nights, at a friendly price.'],
@@ -109,7 +110,7 @@ export function buildSeed(): Db {
     const p: Rec = {
       _id: newId(name), name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
       sku: `HSA-${String(1000 + idx)}`, description: `${blurb} Free delivery on orders over ₦50,000. Covered by Harlim ShopAll buyer protection.`,
-      price, discountPrice: 0, comparePrice: idx % 3 === 0 ? Math.round((price * 1.25) / 500) * 500 : 0, createdBy: (idx % 4 === 3 ? manager2 : manager).id, images: [productArt(name, spec.kind), productArt(name + ' alt', spec.kind)],
+      price, discountPrice: 0, comparePrice: idx % 2 === 0 ? Math.floor(price / (1 - OFFS[(idx / 2) % OFFS.length]) / 500) * 500 : idx % 3 === 0 ? Math.round((price * 1.25) / 500) * 500 : 0, blackFriday: idx % 2 === 0, soldCount: 40 + ((idx * 37) % 23) * 55, createdBy: (idx % 4 === 3 ? manager2 : manager).id, images: [productArt(name, spec.kind), productArt(name + ' alt', spec.kind)],
       category: catIds[cat], brand: brandIds[brand], featured, isActive: true, createdAt: ago((PRODUCTS.length - idx) * 0.9 * D),
     };
     db.products.push(p);

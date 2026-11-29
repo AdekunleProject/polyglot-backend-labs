@@ -3,7 +3,7 @@ import { LuArrowRight, LuHeadphones, LuRotateCcw, LuShieldCheck, LuSparkles, LuT
 import { listBrands, listCategories, listProducts } from '../api/catalog';
 import { ErrorState, SectionHead, useAsync } from '../components/ui';
 import { ProductCard, ProductGrid, ProductRail, ProductGridSkeleton, ProductImage } from '../components/ProductCard';
-import { money } from '../lib/format';
+import { money, percentOff } from '../lib/format';
 import type { Product } from '../types';
 
 function Hero({ picks, products, categories }: { picks: Product[]; products?: number; categories?: number }) {
@@ -62,6 +62,10 @@ export default function Home() {
   const featured = useAsync(() => listProducts({ featured: true, limit: 8 }), []);
   const cats = useAsync(listCategories, []);
   const brands = useAsync(listBrands, []);
+  const deals = useAsync(() => listProducts({ blackFriday: true, limit: 40 }), []);
+  const sellers = useAsync(() => listProducts({ sortBy: 'soldCount', sortOrder: 'desc', limit: 8 }), []);
+  const topDeals = [...(deals.data?.data ?? [])].sort((a, b) => percentOff(b.price, b.comparePrice) - percentOff(a.price, a.comparePrice)).slice(0, 4);
+  const topSellers = (sellers.data?.data ?? []).filter((p) => (p.soldCount ?? 0) > 0).slice(0, 4);
   const fresh = useAsync(() => listProducts({ limit: 8, sortBy: 'createdAt', sortOrder: 'desc' }), []);
 
   return (
@@ -79,7 +83,14 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="container-x mt-20">
+      {topDeals.length > 0 && (
+        <section className="container-x mt-14 sm:mt-20">
+          <SectionHead eyebrow="Up to 75% off" title="Black Friday deals" action={<Link to="/deals" className="text-sm font-semibold text-brand-600 hover:underline">See all →</Link>} />
+          <ProductGrid>{topDeals.map((p) => <ProductCard key={p._id} product={p} />)}</ProductGrid>
+        </section>
+      )}
+
+      <section className="container-x mt-14 sm:mt-20">
         <SectionHead eyebrow="Hand-picked" title="Featured this week" action={<Link to="/shop?featured=true" className="text-sm font-semibold text-brand-600 hover:underline">See all →</Link>} />
         {featured.loading ? <ProductGridSkeleton /> : featured.error ? <ErrorState error={featured.error} onRetry={featured.reload} /> : (
           <ProductRail>
@@ -88,7 +99,14 @@ export default function Home() {
         )}
       </section>
 
-      <section className="container-x mt-20">
+      {topSellers.length > 0 && (
+        <section className="container-x mt-14 sm:mt-20">
+          <SectionHead eyebrow="Most loved" title="Highest sold" action={<Link to="/best-sellers" className="text-sm font-semibold text-brand-600 hover:underline">See all →</Link>} />
+          <ProductGrid>{topSellers.map((p) => <ProductCard key={p._id} product={p} showSold />)}</ProductGrid>
+        </section>
+      )}
+
+      <section className="container-x mt-14 sm:mt-20">
         <div className="hero-bg relative isolate overflow-hidden rounded-3xl px-6 py-12 text-white sm:px-12 sm:py-16">
           <div className="grid-lines absolute inset-0 -z-10 opacity-60" />
           <div className="grid items-center gap-8 md:grid-cols-[1.2fr_1fr]">

@@ -47,6 +47,8 @@ export interface Product {
   ratingAverage?: number;
   ratingCount?: number;
   ratingPositive?: number;
+  blackFriday?: boolean;
+  soldCount?: number;
   dealEndsAt?: string | null;
   deletedAt?: string | null;
   deletedBy?: { _id: string; firstname: string; lastname: string; role?: string } | string | null;
