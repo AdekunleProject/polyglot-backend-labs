@@ -16,7 +16,16 @@ let resetEmail: string | null = null;
 function normalise(d: Db): Db {
   d.products.forEach((p: Rec) => { if (Array.isArray(p.images) && p.images.some((u: unknown) => typeof u === 'string' && u.startsWith('blob:'))) p.images = [productArt(String(p.name), 'cart')]; });
   if (!d.reviews) seedReviews(d);
-  d.products.forEach((p: Rec) => { if (p.ratingPositive === undefined) refreshRating(d, p._id); if (p.dealEndsAt === undefined) p.dealEndsAt = null; if (p.soldCount === undefined) p.soldCount = 0; if (p.blackFriday === undefined) p.blackFriday = false; });
+  d.products.forEach((p: Rec) => { if (p.ratingPositive === undefined) refreshRating(d, p._id); if (p.dealEndsAt === undefined) p.dealEndsAt = null; });
+  // Demo data saved before Black Friday and best sellers existed: add sample sales and deals so both sections show.
+  if (d.products.some((p: Rec) => p.soldCount === undefined)) {
+    const offs = [0.75, 0.6, 0.5, 0.45, 0.4, 0.35, 0.3];
+    d.products.forEach((p: Rec, i: number) => {
+      p.soldCount = 40 + ((i * 37) % 23) * 55;
+      p.blackFriday = i % 2 === 0 && !p.deletedAt;
+      if (p.blackFriday) p.comparePrice = Math.floor(p.price / (1 - offs[(i / 2) % offs.length]) / 500) * 500;
+    });
+  }
   d.orders.forEach((o) => { if (o.status === 'delivered' && !o.deliveredAt) o.deliveredAt = o.updatedAt ?? o.createdAt; });
   return d;
 }
