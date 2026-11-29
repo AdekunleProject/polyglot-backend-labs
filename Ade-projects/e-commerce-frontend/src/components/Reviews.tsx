@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { LuCornerDownRight, LuMessageSquare, LuPencil, LuStar, LuTrash2 } from 'react-icons/lu';
 import * as api from '../api/reviews';
 import { errorMessage } from '../api/client';
-import { Alert, EmptyState, ErrorState, Modal, PageLoader, Pager, Spinner, useAsync } from './ui';
+import { Alert, ErrorState, Modal, PageLoader, Pager, Spinner, useAsync } from './ui';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { dateShort, ROLE_LABEL, isStaff, positivePercent, ratingBand } from '../lib/format';
@@ -58,7 +58,7 @@ export function RatingLine({ average, count, positive, className = '' }: { avera
 
 const initials = (name: string) => name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
-export function ReviewItem({ review, onChanged, product }: { review: Review; onChanged: () => void; product?: { _id: string; name: string } }) {
+export function ReviewItem({ review, onChanged, product, flat = false }: { review: Review; onChanged: () => void; product?: { _id: string; name: string }; flat?: boolean }) {
   const { user } = useAuth();
   const toast = useToast();
   const staff = isStaff(user?.role);
@@ -81,7 +81,7 @@ export function ReviewItem({ review, onChanged, product }: { review: Review; onC
   const sendReply = () => { if (!reply.trim()) return; return run(() => api.replyToReview(review._id, reply.trim()), 'Reply posted', () => { setReply(''); setReplying(false); }); };
 
   return (
-    <article className="card-pad">
+    <article className={flat ? 'py-4' : 'card-pad'}>
       <div className="flex items-start gap-3">
         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-white">{initials(review.authorName)}</div>
         <div className="min-w-0 flex-1">
@@ -173,7 +173,7 @@ export function ReviewSection({ productId, onSummary }: { productId: string; onS
       <h2 className="font-display text-2xl font-extrabold">Ratings and comments</h2>
       <div className="mt-6 grid gap-8 lg:grid-cols-[320px_1fr]">
         <div className="space-y-5">
-          <div className="card-pad">
+          <div className="py-1">
             {sum && sum.count > 0 ? (
               <>
                 <div className="flex items-end gap-3"><p className="font-display text-5xl font-extrabold">{sum.average.toFixed(1)}</p><p className="pb-1.5 text-sm text-mute">out of 5</p></div>
@@ -196,7 +196,7 @@ export function ReviewSection({ productId, onSummary }: { productId: string; onS
             ) : <p className="text-sm text-mute">No ratings yet. Be the first to rate this product.</p>}
           </div>
 
-          <div className="card-pad">
+          <div className="py-1">
             {!user ? (
               <p className="text-sm"><Link to="/login" state={{ from: `/product/${productId}` }} className="font-semibold text-brand-600 hover:underline">Sign in</Link> to rate this product and leave a comment.</p>
             ) : hasMine ? (
@@ -215,10 +215,10 @@ export function ReviewSection({ productId, onSummary }: { productId: string; onS
 
         <div className="space-y-4">
           {data.loading && !data.data ? <PageLoader label="Loading reviews" /> : data.error ? <ErrorState error={data.error} onRetry={data.reload} /> : !data.data?.data.length ? (
-            <EmptyState icon={<LuStar />} title={filter ? 'No reviews with this rating' : 'No comments yet'} text={filter ? 'Pick another rating or clear the filter.' : 'Reviews from customers appear here.'} action={filter ? <button className="btn-ghost" onClick={() => setFilter(0)}>Show all</button> : undefined} />
+            <div className="py-10 text-center"><p className="font-display font-bold">{filter ? 'No reviews with this rating' : 'No comments yet'}</p><p className="mt-1 text-sm text-mute">{filter ? 'Pick another rating or clear the filter.' : 'Reviews from customers appear here.'}</p>{filter && <button className="btn-ghost mt-3" onClick={() => setFilter(0)}>Show all</button>}</div>
           ) : (
             <>
-              {data.data.data.map((r) => <ReviewItem key={r._id} review={r} onChanged={changed} />)}
+              {data.data.data.map((r) => <ReviewItem key={r._id} review={r} onChanged={changed} flat />)}
               <Pager page={data.data.meta.page} pages={data.data.meta.totalPages} onChange={setPage} />
             </>
           )}

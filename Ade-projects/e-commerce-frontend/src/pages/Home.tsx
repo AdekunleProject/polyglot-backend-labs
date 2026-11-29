@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { LuArrowRight, LuHeadphones, LuRotateCcw, LuShieldCheck, LuSparkles, LuTruck, LuWatch, LuSmartphone, LuLaptop, LuShirt, LuHouse, LuFootprints, LuBriefcase, LuFlower } from 'react-icons/lu';
 import { listBrands, listCategories, listProducts } from '../api/catalog';
 import { ErrorState, SectionHead, useAsync } from '../components/ui';
-import { ProductCard, ProductRail, ProductGridSkeleton, ProductImage } from '../components/ProductCard';
+import { ProductCard, ProductGrid, ProductRail, ProductGridSkeleton, ProductImage } from '../components/ProductCard';
 import { money } from '../lib/format';
 import type { Product } from '../types';
 
@@ -68,7 +68,7 @@ export default function Home() {
   const featured = useAsync(() => listProducts({ featured: true, limit: 8 }), []);
   const cats = useAsync(listCategories, []);
   const brands = useAsync(listBrands, []);
-  const fresh = useAsync(() => listProducts({ limit: 4, sortBy: 'createdAt', sortOrder: 'desc' }), []);
+  const fresh = useAsync(() => listProducts({ limit: 8, sortBy: 'createdAt', sortOrder: 'desc' }), []);
 
   return (
     <>
@@ -132,8 +132,8 @@ export default function Home() {
 
       <section className="container-x mt-20">
         <SectionHead eyebrow="Just in" title="New arrivals" />
-        {fresh.loading ? <ProductGridSkeleton n={4} /> : (
-          <ProductRail>{(fresh.data?.data ?? []).map((p) => <ProductCard key={p._id} product={p} />)}</ProductRail>
+        {fresh.loading ? <ProductGridSkeleton n={8} /> : (
+          <ProductGrid>{(fresh.data?.data ?? []).map((p) => <ProductCard key={p._id} product={p} />)}</ProductGrid>
         )}
       </section>
 

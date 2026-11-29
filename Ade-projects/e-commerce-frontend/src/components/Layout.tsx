@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LuHouse, LuStore, LuBell, LuChevronDown, LuLayoutDashboard, LuLogOut, LuMail, LuMapPin, LuMenu, LuPackage, LuPhone, LuRotateCcw, LuSearch, LuShieldCheck, LuShoppingBag, LuTruck, LuUser, LuX } from 'react-icons/lu';
+import { LuHouse, LuLayoutGrid, LuStore, LuBell, LuChevronDown, LuLayoutDashboard, LuLogOut, LuMail, LuMapPin, LuMenu, LuPackage, LuPhone, LuRotateCcw, LuSearch, LuShieldCheck, LuShoppingBag, LuTruck, LuUser, LuX } from 'react-icons/lu';
 import { Logo } from './Logo';
+import { CategoryBrowser } from './CategoryBrowser';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -125,6 +126,35 @@ function UserMenu() {
   );
 }
 
+function CategoriesMenu() {
+  const [open, setOpen] = useState(false);
+  const loc = useLocation();
+  const ref = useOutside(() => setOpen(false));
+  useEffect(() => setOpen(false), [loc.pathname, loc.search]);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', h);
+    return () => document.removeEventListener('keydown', h);
+  }, [open]);
+  return (
+    <div ref={ref} className="hidden md:block">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="true"
+        className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${open ? 'bg-brand-50 text-brand-700' : 'text-ink/75 hover:bg-brand-50 hover:text-brand-700'}`}>
+        <LuLayoutGrid /> Categories <LuChevronDown className={`transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <>
+          <div className="absolute inset-x-0 top-full h-screen bg-night-950/40" aria-hidden />
+          <div className="absolute inset-x-0 top-full mx-auto w-[min(1080px,calc(100vw-2rem))] animate-rise overflow-hidden rounded-b-2xl border border-line bg-white shadow-lift">
+            <CategoryBrowser variant="panel" onPick={() => setOpen(false)} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function Navbar() {
   const { user } = useAuth();
   const { count } = useCart();
@@ -142,6 +172,7 @@ export function Navbar() {
       <div className="container-x flex h-[72px] items-center gap-3 lg:gap-6">
         <button className="grid h-10 w-10 place-items-center rounded-xl text-2xl hover:bg-brand-50 lg:hidden" onClick={() => setMenu((m) => !m)} aria-label="Menu">{menu ? <LuX /> : <LuMenu />}</button>
         <Logo />
+        <CategoriesMenu />
         <nav className="ml-2 hidden items-center gap-1 lg:flex" aria-label="Main">
           <NavLink to="/" end className={link}>Home</NavLink>
           <NavLink to="/shop" className={link}>Shop</NavLink>
@@ -236,8 +267,8 @@ function BottomNav() {
   const tabs = [
     { to: '/', label: 'Home', icon: <LuHouse />, end: true },
     { to: '/shop', label: 'Shop', icon: <LuStore /> },
+    { to: '/categories', label: 'Categories', icon: <LuLayoutGrid /> },
     ...(!staff ? [{ to: '/cart', label: 'Cart', icon: <LuShoppingBag />, badge: count }] : []),
-    ...(user?.role === 'customer' ? [{ to: '/orders', label: 'Orders', icon: <LuPackage /> }] : []),
     staff ? { to: '/admin', label: 'Console', icon: <LuLayoutDashboard /> } : user ? { to: '/account', label: 'Me', icon: <LuUser /> } : { to: '/login', label: 'Sign in', icon: <LuUser /> },
   ];
   return (

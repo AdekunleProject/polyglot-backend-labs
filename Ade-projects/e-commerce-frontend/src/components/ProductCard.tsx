@@ -45,9 +45,9 @@ export function CartPlusButton({ product, className = '' }: { product: Product; 
 
   return (
     <button type="button" onClick={click} disabled={busy} aria-label={`Add ${product.name} to cart`} title="Add to cart"
-      className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 transition active:scale-90 ${done ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-ink/80 text-ink hover:border-brand-600 hover:bg-brand-600 hover:text-white'} ${className}`}>
-      {busy ? <Spinner /> : <LuShoppingBag size={19} />}
-      {!busy && !done && <LuPlus size={11} strokeWidth={3.5} className="absolute left-1/2 top-[58%] -translate-x-1/2 -translate-y-1/2" />}
+      className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full border-[1.5px] lg:h-10 lg:w-10 lg:border-2 transition active:scale-90 ${done ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-ink/80 text-ink hover:border-brand-600 hover:bg-brand-600 hover:text-white'} ${className}`}>
+      {busy ? <Spinner /> : <LuShoppingBag className="text-[15px] lg:text-[19px]" />}
+      {!busy && !done && <LuPlus strokeWidth={3.5} className="absolute left-1/2 top-[58%] -translate-x-1/2 -translate-y-1/2 text-[9px] lg:text-[11px]" />}
     </button>
   );
 }
@@ -105,6 +105,11 @@ export function ProductRail({ children, className = '' }: { children: ReactNode[
       ))}
     </div>
   );
+}
+
+/** Products in a plain grid: two across on a phone, more as the screen widens. */
+export function ProductGrid({ children, className = '' }: { children: ReactNode[] | ReactNode; className?: string }) {
+  return <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 ${className}`}>{children}</div>;
 }
 
 export function ProductGridSkeleton({ n = 8 }: { n?: number }) {
