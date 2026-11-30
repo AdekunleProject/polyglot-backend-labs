@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { signup } from '../api/auth';
 import { errorMessage } from '../api/client';
 import { Alert, Field, Spinner } from '../components/ui';
+import { OrDivider, SocialButtons } from '../components/SocialButtons';
+import { isStaff } from '../lib/format';
 import { AuthShell, PasswordInput, PasswordRules, passwordOk } from '../components/AuthShell';
 import { useToast } from '../context/ToastContext';
 
@@ -43,6 +45,8 @@ export default function Signup() {
 
   return (
     <AuthShell title="Create your account" subtitle="It takes a minute. We will email you a code to confirm your address." footer={<>Already have an account? <Link to="/login" className="font-semibold text-brand-600 hover:underline">Sign in</Link></>}>
+      <SocialButtons onUser={(u) => nav(isStaff(u.role) ? '/admin' : '/', { replace: true })} onChallenge={(c) => nav('/login', { state: { challenge: c }, replace: true })} onError={setError} />
+      <OrDivider />
       <form onSubmit={submit} className="space-y-4" noValidate>
         {error && <Alert>{error}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">

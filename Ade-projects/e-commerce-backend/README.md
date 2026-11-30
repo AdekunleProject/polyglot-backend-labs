@@ -139,7 +139,8 @@ The app checks its settings when it starts. It refuses to boot if `MONGODB_URI`,
 | `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES_IN` | Refresh token signing key and lifetime |
 | `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` | The superadmin account, created at start-up if missing |
 | `REQUIRE_ADMIN_2FA` | Make admins and the superadmin turn on 2FA before using the API |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Google sign-in |
+| `GOOGLE_CLIENT_ID`, `APPLE_CLIENT_ID` | Google and Apple sign-in (ID token flow, `POST /auth/social/google` and `/apple`) |
+| `SOCIAL_LOGIN_FAKE` | `true` accepts fake tokens for testing. Ignored when `NODE_ENV=production` |
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_CALLBACK_URL` | Paystack payments |
 | `FRONTEND_URL` | Allowed CORS origin and redirect target |
 | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET` | File uploads to S3 |

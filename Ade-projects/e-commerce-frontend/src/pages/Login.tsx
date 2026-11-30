@@ -6,6 +6,7 @@ import { resendVerification } from '../api/auth';
 import type { TwoFactorChallenge } from '../api/auth';
 import { Alert, Field, Spinner } from '../components/ui';
 import { AuthShell, PasswordInput } from '../components/AuthShell';
+import { OrDivider, SocialButtons } from '../components/SocialButtons';
 import { useAuth } from '../context/AuthContext';
 import { DEMO } from '../demo/server';
 import { DEMO_PASSWORD } from '../demo/seed';
@@ -24,9 +25,10 @@ export default function Login() {
   const nav = useNavigate();
   const loc = useLocation();
   const from = (loc.state as { from?: string } | null)?.from;
-  const [email, setEmail] = useState('');
+  const passed = (loc.state as { challenge?: TwoFactorChallenge } | null)?.challenge ?? null;
+  const [email, setEmail] = useState(passed?.email ?? '');
   const [password, setPassword] = useState('');
-  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(passed);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [unverified, setUnverified] = useState(false);
@@ -71,6 +73,8 @@ export default function Login() {
 
   return (
     <AuthShell title="Welcome back" subtitle="Sign in to track orders and check out faster." footer={<>New here? <Link to="/signup" className="font-semibold text-brand-600 hover:underline">Create an account</Link></>}>
+      <SocialButtons onUser={(u) => done(u.role)} onChallenge={(c) => { setEmail(c.email ?? ''); setChallenge(c); }} onError={setError} />
+      <OrDivider />
       <form onSubmit={submit} className="space-y-5" noValidate>
         {error && <Alert>{error}</Alert>}
         {unverified && <Alert tone="info">Your email is not verified yet. <Link to={`/verify-email?email=${encodeURIComponent(email)}`} className="font-semibold underline" onClick={() => resendVerification(email).catch(() => undefined)}>Enter your code</Link></Alert>}

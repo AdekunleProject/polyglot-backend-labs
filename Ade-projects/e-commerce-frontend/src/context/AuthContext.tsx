@@ -7,6 +7,7 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<authApi.TwoFactorChallenge | User>;
+  signInSocial: (provider: authApi.SocialProvider, idToken: string, names?: { firstname?: string; lastname?: string }) => Promise<authApi.TwoFactorChallenge | User>;
   signInTwoFactor: (email: string, challengeToken: string, code: string) => Promise<User>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -34,6 +35,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user, loading, refreshUser,
     signIn: async (email, password) => {
       const r = await authApi.login(email, password);
+      if (authApi.isChallenge(r)) return r;
+      setUser(r.user);
+      return r.user;
+    },
+    signInSocial: async (provider, idToken, names) => {
+      const r = await authApi.socialLogin(provider, idToken, names);
       if (authApi.isChallenge(r)) return r;
       setUser(r.user);
       return r.user;

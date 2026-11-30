@@ -127,6 +127,28 @@ on('POST', '/auth/login', ({ body }) => {
   if (u.twoFactorEnabled) return { twoFactorRequired: true, challengeToken: `demo.challenge.${u.id}`, message: 'Enter the code from your authenticator app.' };
   return session(u);
 });
+on('POST', '/auth/social/:provider', ({ params, body }) => {
+  const provider = String(params[0]);
+  const m = String(body.idToken ?? '').match(/^fake:(google|apple):([^:]+):?(.*)$/);
+  if (!m || m[1] !== provider) return fail(401, 'Invalid sign-in token');
+  const d = load();
+  const email = m[2].toLowerCase();
+  let u = d.users.find((x) => x.email.toLowerCase() === email);
+  if (u && (u.deactivatedAt || u.deletedAt)) return fail(401, 'This account is not available');
+  if (!u) {
+    const names = (m[3] || `${body.firstname ?? ''} ${body.lastname ?? ''}`).trim().split(/\s+/);
+    const firstname = (names[0] || 'Friend').replace(/[^A-Za-z]/g, '') || 'Friend';
+    const lastname = (names.slice(1).join('').replace(/[^A-Za-z]/g, '')) || 'Shopper';
+    u = { id: newId(firstname), firstname, lastname, email, role: 'customer', password: `social-${newId('pw')}`, isVerified: true, twoFactorEnabled: false, mustChangePassword: false, deactivatedAt: null, deletedAt: null, createdAt: nowIso() };
+    d.users.push(u);
+    notify(u.id, 'USER_SIGNUP', 'Welcome to Harlim ShopAll', `Welcome, ${firstname}! Your account is ready.`, '/shop');
+  }
+  u.isVerified = true;
+  u[`${provider}Linked`] = true;
+  save();
+  if (u.twoFactorEnabled) return { twoFactorRequired: true, challengeToken: `demo.challenge.${u.id}`, email: u.email, message: 'Enter the code from your authenticator app.' };
+  return session(u);
+});
 on('POST', '/auth/2fa/login', ({ body }) => {
   const id = String(body.challengeToken ?? '').split('.')[2];
   const u = load().users.find((x) => x.id === id);

@@ -14,12 +14,20 @@ export interface SignupPayload {
 }
 
 export interface Session { accessToken: string; refreshToken: string; user: User }
-export interface TwoFactorChallenge { twoFactorRequired: true; challengeToken: string; message: string }
+export interface TwoFactorChallenge { twoFactorRequired: true; challengeToken: string; message: string; email?: string }
 
 export const isChallenge = (r: Session | TwoFactorChallenge): r is TwoFactorChallenge => 'twoFactorRequired' in r;
 
 export async function login(email: string, password: string): Promise<Session | TwoFactorChallenge> {
   const data = await api.post<Session | TwoFactorChallenge>('/auth/login', { email, password });
+  if (!isChallenge(data)) tokenStore.set(data.accessToken, data.refreshToken);
+  return data;
+}
+
+export type SocialProvider = 'google' | 'apple';
+
+export async function socialLogin(provider: SocialProvider, idToken: string, names?: { firstname?: string; lastname?: string }): Promise<Session | TwoFactorChallenge> {
+  const data = await api.post<Session | TwoFactorChallenge>(`/auth/social/${provider}`, { idToken, ...names });
   if (!isChallenge(data)) tokenStore.set(data.accessToken, data.refreshToken);
   return data;
 }

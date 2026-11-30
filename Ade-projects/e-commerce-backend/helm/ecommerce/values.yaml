@@ -23,7 +23,6 @@ config:
   JWT_EXPIRES_IN: 15m
   JWT_REFRESH_EXPIRES_IN: 30d
   FRONTEND_URL: http://localhost:5173
-  GOOGLE_CALLBACK_URL: http://localhost:5000/auth/google/callback
   PAYSTACK_CALLBACK_URL: http://localhost:5173/payment/callback
   AWS_REGION: eu-north-1
   AWS_S3_BUCKET: placeholder

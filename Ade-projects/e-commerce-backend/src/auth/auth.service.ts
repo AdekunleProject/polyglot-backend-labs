@@ -24,6 +24,7 @@ import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { hashToken, sameHash } from './token-hash';
 import { generateVerificationCode, hashCode } from './verification-code';
 import { TwoFactorService } from './two-factor/two-factor.service';
+import type { SocialProfile } from './social/social-token.service';
 import { TwoFactorLoginDto } from './two-factor/dto/two-factor.dto';
 import { NotificationsService } from 'src/notifications/notification.service';
 import { NotificationType } from 'src/notifications/schemas/notification.schema';
@@ -240,78 +241,78 @@ export class AuthService {
     }
   }
 
-  async googleLogin(googleUser: {
-    googleId: string;
-    email: string;
-    firstname: string;
-    lastname: string;
-    image?: string;
-  }) {
-    let user = await this.userModel.findOne({
-      email: googleUser.email,
-    });
+  /**
+   * Signs in (or signs up) someone who proved their identity to Google or Apple.
+   * - The provider must have verified the email, because we link by email.
+   * - An existing account with the same email is linked, never duplicated.
+   * - If that account was never verified, its password is replaced and its sessions cleared,
+   *   so nobody who pre-registered the address can keep access to it.
+   * - Two-factor is still required when the account has it turned on.
+   */
+  async socialLogin(profile: SocialProfile, names?: { firstname?: string; lastname?: string }) {
+    if (!profile.email || !profile.emailVerified) {
+      throw new UnauthorizedException(
+        `Your ${profile.provider === 'google' ? 'Google' : 'Apple'} account has no verified email address.`,
+      );
+    }
+    const idField = profile.provider === 'google' ? 'googleId' : 'appleId';
+    const escaped = profile.email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-    if (!user) {
-      user = new this.userModel({
-        firstname: googleUser.firstname,
-        lastname: googleUser.lastname,
-        email: googleUser.email,
-        googleId: googleUser.googleId,
-        provider: AuthProvider.GOOGLE,
-        // role: Role.CUSTOMER,
-        isVerified: true,
-      });
+    let user =
+      (await this.userModel.findOne({ [idField]: profile.subject })) ??
+      (await this.userModel.findOne({ email: { $regex: `^${escaped}$`, $options: 'i' } }));
 
-      if (googleUser.image) {
-        user.profileImage = googleUser.image;
-        user.profileImageProvider = ProfileImageProvider.GOOGLE;
+    if (user) {
+      this.assertAccountUsable(user);
+      const linked = user[idField];
+      if (linked && linked !== profile.subject) {
+        throw new UnauthorizedException('This email is linked to a different account.');
       }
-
-      await user.save();
-    } else {
-      let updated = false;
-
-      if (!user.googleId) {
-        user.googleId = googleUser.googleId;
-        updated = true;
+      let changed = false;
+      if (!linked) {
+        user[idField] = profile.subject;
+        changed = true;
       }
-
-      if (!user.googleId) {
-        user.googleId = googleUser.googleId;
-        updated = true;
-      }
-
-      if (!user.profileImage && googleUser.image) {
-        user.profileImage = googleUser.image;
-        user.profileImageProvider = ProfileImageProvider.GOOGLE;
-        updated = true;
-      }
-
       if (!user.isVerified) {
         user.isVerified = true;
-        updated = true;
+        user.password = await this.unusablePassword();
+        user.sessions = [];
+        changed = true;
       }
-
-      if (updated) {
-        await user.save();
+      if (!user.profileImage && profile.image) {
+        user.profileImage = profile.image;
+        user.profileImageProvider = ProfileImageProvider.GOOGLE;
+        changed = true;
       }
+      if (changed) await user.save();
+    } else {
+      const local = profile.email.split('@')[0];
+      user = await new this.userModel({
+        firstname: (profile.firstname || names?.firstname || local).trim(),
+        lastname: (profile.lastname || names?.lastname || '-').trim(),
+        email: profile.email,
+        [idField]: profile.subject,
+        provider: profile.provider === 'google' ? AuthProvider.GOOGLE : AuthProvider.APPLE,
+        password: await this.unusablePassword(),
+        isVerified: true,
+        ...(profile.image ? { profileImage: profile.image, profileImageProvider: ProfileImageProvider.GOOGLE } : {}),
+      }).save();
     }
 
-    const accessToken = await this.signAccessToken(user);
-    const refreshToken = await this.startSession(user._id.toString());
-    const profileImage = await this.resolveProfileImage(user);
-    return {
-      refreshToken,
-      accessToken,
-      user: {
-        id: user._id,
-        firstname: user.firstname,
-        lastname: user.lastname,
+    if (user.twoFactorEnabled) {
+      return {
+        twoFactorRequired: true as const,
+        challengeToken: await this.twoFactor.createChallenge(user),
         email: user.email,
-        profileImage,
-        role: user.role,
-      },
-    };
+        message: 'Enter the code from your authenticator app at POST /auth/2fa/login.',
+      };
+    }
+    return this.issueTokens(user);
+  }
+
+  /** A random password nobody knows. The person can set a real one with "forgot password". */
+  private unusablePassword(): Promise<string> {
+    return bcrypt.hash(crypto.randomBytes(32).toString('hex'), BCRYPT_ROUNDS);
   }
 
   async verifyUser(email: string, code: string) {

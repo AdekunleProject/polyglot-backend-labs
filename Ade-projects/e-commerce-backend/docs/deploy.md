@@ -7,7 +7,7 @@ The MongoDB password is generated fresh each time.
 
     MONGO_PW=$(openssl rand -hex 16)
     TMP=$(mktemp)
-    grep -E '^(JWT_SECRET|JWT_REFRESH_SECRET|GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|PAYSTACK_SECRET_KEY|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|ADMIN_PASSWORD|MAIL_PASS)=' .env > "$TMP"
+    grep -E '^(JWT_SECRET|JWT_REFRESH_SECRET|GOOGLE_CLIENT_ID|APPLE_CLIENT_ID|PAYSTACK_SECRET_KEY|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|ADMIN_PASSWORD|MAIL_PASS)=' .env > "$TMP"
     kubectl create secret generic ecommerce-secrets \
       --from-literal=MONGO_ROOT_USER=ecommerce \
       --from-literal=MONGO_ROOT_PASSWORD="$MONGO_PW" \

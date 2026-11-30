@@ -111,6 +111,9 @@ export class User extends Document {
   })
   googleId?: string;
 
+  @Prop({ type: String, required: false })
+  appleId?: string;
+
   // One entry per signed-in device. Holds only a hash of the current refresh
   // token, never the token itself. Hidden from queries unless asked for.
   @Prop({ type: [SessionSchema], default: [], select: false })

@@ -14,7 +14,7 @@ import { MailToken, MailTokenSchema } from 'src/users/schemas/mail.schema';
 import { MailModule } from 'src/helpers/mail/mail.module';
 import { TwoFactorController } from './two-factor/two-factor.controller';
 import { TwoFactorService } from './two-factor/two-factor.service';
-import { GoogleStrategy } from '../common/strategies/google.strategy';
+import { SocialTokenService } from './social/social-token.service';
 import { FileUpload } from 'src/aws/aws.file-upload';
 import { NotificationsModule } from 'src/notifications/notification.module';
 
@@ -51,7 +51,7 @@ import { NotificationsModule } from 'src/notifications/notification.module';
     AuthService,
     TwoFactorService,
     JwtStrategy,
-    GoogleStrategy,
+    SocialTokenService,
     FileUpload,
   ],
 
