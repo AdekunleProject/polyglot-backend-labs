@@ -18,7 +18,7 @@ export default function VerifyEmail() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!/^\d{6}$/.test(code)) { setError('Enter the 6-digit code from your email.'); return; }
+    if (!/^[A-Z0-9]{6}$/.test(code)) { setError('Enter the 6-character code from your email.'); return; }
     setBusy(true); setError('');
     try { await verifyEmail(email.trim(), code); toast.success('Email verified. You can sign in now.'); nav('/login', { replace: true }); } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
   };
@@ -27,12 +27,12 @@ export default function VerifyEmail() {
   };
 
   return (
-    <AuthShell title="Check your email" subtitle="We sent a 6-digit code. It expires in 10 minutes." footer={<Link to="/login" className="font-semibold text-brand-600 hover:underline">Back to sign in</Link>}>
+    <AuthShell title="Check your email" subtitle="We sent a 6-character code. It expires in 10 minutes." footer={<Link to="/login" className="font-semibold text-brand-600 hover:underline">Back to sign in</Link>}>
       <form onSubmit={submit} className="space-y-5" noValidate>
         {error && <Alert>{error}</Alert>}
         {sent && <Alert tone="success">A new code was sent if that account exists.</Alert>}
         <Field label="Email"><input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
-        <Field label="Verification code"><input className="field text-center font-mono text-xl tracking-[0.5em]" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoComplete="one-time-code" autoFocus /></Field>
+        <Field label="Verification code"><input className="field text-center font-mono text-xl tracking-[0.5em]" inputMode="text" autoCapitalize="characters" spellCheck={false} maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())} autoComplete="one-time-code" autoFocus /></Field>
         <button className="btn-primary btn-lg w-full" disabled={busy}>{busy && <Spinner />} Verify email</button>
         <button type="button" onClick={resend} className="w-full text-sm font-semibold text-brand-600 hover:underline" disabled={!email}>Send a new code</button>
       </form>
