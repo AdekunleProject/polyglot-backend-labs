@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { LuBadgeCheck, LuRotateCcw, LuTruck } from 'react-icons/lu';
+import { LuBadgeCheck, LuEye, LuEyeOff, LuRotateCcw, LuTruck } from 'react-icons/lu';
 import { Logo } from './Logo';
 import { DemoBanner } from './Layout';
 
@@ -40,7 +40,16 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
 }
 
 export function PasswordInput({ value, onChange, autoComplete, placeholder, id }: { value: string; onChange: (v: string) => void; autoComplete?: string; placeholder?: string; id?: string }) {
-  return <input id={id} type="password" className="field" value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} placeholder={placeholder} />;
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <input id={id} type={shown ? 'text' : 'password'} className="field pr-12" value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} placeholder={placeholder} />
+      <button type="button" onClick={() => setShown((v) => !v)} aria-label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown}
+        className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-lg text-mute hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500">
+        {shown ? <LuEyeOff /> : <LuEye />}
+      </button>
+    </div>
+  );
 }
 
 export function PasswordRules({ value }: { value: string }) {
