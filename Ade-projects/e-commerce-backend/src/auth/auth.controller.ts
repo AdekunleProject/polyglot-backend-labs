@@ -70,7 +70,7 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   me(@CurrentUser() user: CurrentUserInterface) {
-    return user;
+    return this.authService.me(user);
   }
 
   @Throttle(perMinute(3))

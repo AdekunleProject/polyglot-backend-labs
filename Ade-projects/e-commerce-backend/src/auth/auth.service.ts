@@ -121,6 +121,18 @@ export class AuthService {
     }
   }
 
+  /** Who is signed in, with the name and picture the app shows. */
+  async me(current: { id: string; email: string; role: User['role']; restriction?: unknown }) {
+    const user = await this.userModel.findById(current.id);
+    if (!user) throw new UnauthorizedException();
+    return {
+      ...current,
+      firstname: user.firstname,
+      lastname: user.lastname,
+      profileImage: await this.resolveProfileImage(user),
+    };
+  }
+
   private async resolveProfileImage(user: User): Promise<string | undefined> {
     if (!user.profileImage) {
       return undefined;

@@ -5,7 +5,7 @@ import { errorMessage } from '../../api/client';
 import { Alert, EmptyState, ErrorState, Field, Modal, PageLoader, Pager, StatusBadge, useAsync } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { dateShort, ROLE_LABEL } from '../../lib/format';
+import { dateShort, initials, ROLE_LABEL } from '../../lib/format';
 import type { Profile, Role } from '../../types';
 import { PageHead } from './AdminLayout';
 
@@ -46,7 +46,7 @@ export default function Users() {
               const mine = id === me?.id;
               return (
                 <tr key={id} className="hover:bg-paper/60">
-                  <td className="table-td"><div className="flex items-center gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">{u.firstname[0]}{u.lastname[0]}</span><div className="min-w-0"><p className="truncate font-semibold">{u.firstname} {u.lastname}</p><p className="truncate text-xs text-mute">{u.email}</p></div></div></td>
+                  <td className="table-td"><div className="flex items-center gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">{initials(u)}</span><div className="min-w-0"><p className="truncate font-semibold">{u.firstname} {u.lastname}</p><p className="truncate text-xs text-mute">{u.email}</p></div></div></td>
                   <td className="table-td"><StatusBadge tone={u.role === 'customer' ? 'gray' : 'violet'}>{ROLE_LABEL[u.role]}</StatusBadge></td>
                   <td className="table-td"><div className="flex flex-wrap gap-1.5">
                     {u.deletedAt ? <StatusBadge tone="red">Deleted</StatusBadge> : u.deactivatedAt ? <StatusBadge tone="amber">Deactivated</StatusBadge> : <StatusBadge tone="green">Active</StatusBadge>}

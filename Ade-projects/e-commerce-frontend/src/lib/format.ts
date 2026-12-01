@@ -80,3 +80,6 @@ export function timeLeftText(iso?: string | null, now = Date.now()): string {
   if (h > 0) return `${plural(h, 'hour')} ${plural(m, 'minute')} left`;
   return `${plural(Math.max(1, m), 'minute')} left`;
 }
+
+/** Two letters for an avatar. Safe when a name is missing. */
+export const initials = (p: { firstname?: string; lastname?: string }): string => `${p.firstname?.[0] ?? ''}${p.lastname?.[0] ?? ''}`.toUpperCase() || '?';
