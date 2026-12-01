@@ -2,5 +2,7 @@ allowBuilds:
   '@parcel/watcher': false
   '@scarf/scarf': false
   bcrypt: true
-  unrs-resolver: falseoverrides:
+  unrs-resolver: false
+
+overrides:
   cross-spawn: '>=7.1.0'
