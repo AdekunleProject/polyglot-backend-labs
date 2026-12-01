@@ -15,7 +15,8 @@ FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf
 ENV NODE_ENV=production
 ENV PORT=5000
 WORKDIR /app
-RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
+RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=prune --chown=app:app /app/node_modules ./node_modules
 COPY --from=prune --chown=app:app /app/dist ./dist
 COPY --from=prune --chown=app:app /app/package.json ./
