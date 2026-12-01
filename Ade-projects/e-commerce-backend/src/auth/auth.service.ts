@@ -558,6 +558,8 @@ export class AuthService {
     user.password = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
     // The code came from the inbox, which proves the address is theirs.
     user.isVerified = true;
+    // They chose this password themselves, so the emailed temporary one is gone.
+    user.mustChangePassword = false;
     await user.save();
     // A new password signs the account out everywhere.
     await this.userModel.updateOne({ _id: user._id }, { $set: { sessions: [] } });
