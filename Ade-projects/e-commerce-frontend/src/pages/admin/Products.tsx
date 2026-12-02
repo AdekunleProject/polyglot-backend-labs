@@ -10,6 +10,7 @@ import { Alert, EmptyState, ErrorState, Field, Modal, PageLoader, Pager, StatusB
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { dateShort, dateTime, idOf, money, nameOf, timeLeftText, titleCase } from '../../lib/format';
+import { mediaUrl } from '../../lib/media';
 import type { Brand, Category, Product, Variant } from '../../types';
 import { PageHead } from './AdminLayout';
 
@@ -191,7 +192,7 @@ function ProductForm({ product, brands, categories, onClose, onSaved }: { produc
             <div className="flex flex-wrap gap-3">
               {photos.map((url) => (
                 <div key={url} className="relative h-20 w-20 overflow-hidden rounded-xl border border-line">
-                  <img src={url} alt="" className="h-full w-full object-cover" />
+                  <img src={mediaUrl(url)} alt="" className="h-full w-full object-cover" />
                   <button type="button" aria-label="Remove photo" className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/70 text-white hover:bg-rose-600"
                     onClick={async () => { try { const updated = await cat.removeProductImage(product._id, url); setPhotos(updated.images ?? photos.filter((x) => x !== url)); } catch (e3) { setErr(errorMessage(e3)); } }}><LuX size={14} /></button>
                 </div>

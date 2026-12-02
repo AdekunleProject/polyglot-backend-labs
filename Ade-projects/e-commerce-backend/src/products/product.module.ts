@@ -5,6 +5,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { Product, ProductSchema } from './schemas/product.schema';
 
 import { ProductsController } from './product.controller';
+import { MediaController } from './media.controller';
 import { ProductsService } from './product.service';
 import { FileUpload } from 'src/aws/aws.file-upload';
 
@@ -18,7 +19,7 @@ import { FileUpload } from 'src/aws/aws.file-upload';
       },
     ]),
   ],
-  controllers: [ProductsController],
+  controllers: [ProductsController, MediaController],
   providers: [ProductsService, FileUpload],
   exports: [ProductsService],
 })

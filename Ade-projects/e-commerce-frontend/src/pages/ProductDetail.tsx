@@ -13,6 +13,7 @@ import { RatingLine, ReviewSection } from '../components/Reviews';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { idOf, money, nameOf, priceOf } from '../lib/format';
+import { mediaUrl } from '../lib/media';
 
 export default function ProductDetail() {
   const { id = '' } = useParams();
@@ -79,7 +80,7 @@ export default function ProductDetail() {
             <div className="mt-3 grid grid-cols-5 gap-3">
               {gallery.map((src, i) => (
                 <button key={i} onClick={() => setImg(i)} aria-label={`Image ${i + 1}`} className={`aspect-square overflow-hidden rounded-xl border-2 transition ${i === img ? 'border-brand-500 shadow-glow' : 'border-transparent opacity-70 hover:opacity-100'}`}>
-                  <img src={src} alt="" className="h-full w-full object-cover" />
+                  <img src={mediaUrl(src)} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

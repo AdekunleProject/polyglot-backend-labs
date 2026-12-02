@@ -10,6 +10,7 @@ import {
   GetObjectCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import type { Readable } from 'stream';
 
 @Injectable()
 export class FileUpload {
@@ -39,6 +40,26 @@ export class FileUpload {
     } catch (error) {
       console.log(error);
       throw new NotFoundException(error);
+    }
+  }
+
+  /** The stored file as a stream, or null when it does not exist. */
+  async getObject(key: string): Promise<{ body: Readable; contentType?: string; contentLength?: number; etag?: string } | null> {
+    try {
+      const out = await this.s3.send(
+        new GetObjectCommand({ Bucket: process.env.AWS_S3_BUCKET!, Key: key }),
+      );
+      if (!out.Body) return null;
+      return {
+        body: out.Body as Readable,
+        contentType: out.ContentType,
+        contentLength: out.ContentLength,
+        etag: out.ETag,
+      };
+    } catch (error) {
+      const name = (error as { name?: string }).name;
+      if (name === 'NoSuchKey' || name === 'NotFound') return null;
+      throw error;
     }
   }
 

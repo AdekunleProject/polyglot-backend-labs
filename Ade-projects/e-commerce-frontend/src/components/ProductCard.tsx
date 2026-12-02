@@ -4,6 +4,7 @@ import { LuPlus, LuShoppingBag, LuStar } from 'react-icons/lu';
 import { listVariants } from '../api/catalog';
 import { errorMessage } from '../api/client';
 import { money, nameOf, percentOff, soldLabel } from '../lib/format';
+import { mediaUrl } from '../lib/media';
 import { productArt } from '../lib/art';
 import { Countdown } from './Countdown';
 import { RatingLine } from './Reviews';
@@ -15,7 +16,7 @@ import type { Product } from '../types';
 
 export function ProductImage({ product, index = 0, className = '' }: { product?: Pick<Product, 'name' | 'images'>; index?: number; className?: string }) {
   const src = product?.images?.[index] || productArt(product?.name ?? 'harlim');
-  return <img src={src} alt={product?.name ?? 'Product'} loading="lazy" className={`${/\b[hw]-\d/.test(className) ? '' : 'h-full w-full'} object-cover ${className}`} />;
+  return <img src={mediaUrl(src)} alt={product?.name ?? 'Product'} loading="lazy" className={`${/\b[hw]-\d/.test(className) ? '' : 'h-full w-full'} object-cover ${className}`} />;
 }
 
 /** The store's bag icon with a plus, used to add a product without opening it. */
