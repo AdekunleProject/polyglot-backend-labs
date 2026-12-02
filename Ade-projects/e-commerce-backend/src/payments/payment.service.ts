@@ -167,7 +167,20 @@ export class PaymentsService {
       throw new NotFoundException('Payment not found.');
     }
 
-    return payment;
+    return this.withReceiptLink(payment);
+  }
+
+  /** The receipt is stored as a bucket path. Staff get a link that works for 30 minutes. */
+  private async withReceiptLink<T extends { receipt?: string; toJSON(): unknown }>(
+    payment: T,
+  ) {
+    const json = payment.toJSON() as Record<string, unknown>;
+    if (payment.receipt) {
+      json.receipt = await this.fileUpload
+        .getDownloadUrl(payment.receipt)
+        .catch(() => payment.receipt);
+    }
+    return json;
   }
 
   async verifyPayment(reference: string) {
@@ -297,11 +310,12 @@ export class PaymentsService {
   }
 
   async verifyAllPayments() {
-    return this.paymentModel
+    const payments = await this.paymentModel
       .find()
       .populate('user')
       .populate('order')
       .sort({ createdAt: -1 });
+    return Promise.all(payments.map((p) => this.withReceiptLink(p)));
   }
 
   async handleWebhook(

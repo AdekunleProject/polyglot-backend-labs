@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LuKeyRound, LuShieldCheck, LuUser } from 'react-icons/lu';
-import { changePassword, fetchProfile, twoFactorDisable, twoFactorEnable, twoFactorSetup, updateProfile } from '../api/auth';
+import { LuCamera, LuKeyRound, LuShieldCheck, LuUser } from 'react-icons/lu';
+import { changePassword, fetchProfile, twoFactorDisable, twoFactorEnable, twoFactorSetup, updateProfile, updateProfilePhoto } from '../api/auth';
 import { errorMessage } from '../api/client';
 import { Alert, Field, PageLoader, Spinner, useAsync } from '../components/ui';
 import { PasswordInput, PasswordRules, passwordOk } from '../components/AuthShell';
@@ -9,6 +9,8 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { dateShort, ROLE_LABEL } from '../lib/format';
 import { ShareButton } from '../components/Share';
+import { Avatar } from '../components/Avatar';
+import { DEMO } from '../demo/server';
 import { appUrl } from '../lib/url';
 import type { Profile } from '../types';
 
@@ -31,10 +33,37 @@ export default function Security() {
       {user?.restriction === 'change-password' && <div className="mb-6"><Alert tone="info">Your account was created with a temporary password. Choose a new one to continue.</Alert></div>}
       {user?.restriction === 'two-factor' && <div className="mb-6"><Alert tone="info">Staff accounts must use two-step verification. Turn it on below to continue.</Alert></div>}
       <div className="space-y-6">
+        {p && !DEMO && <PhotoCard profile={p} onSaved={() => { toast.success('Photo updated.'); profile.reload(); void refreshUser(); }} />}
         {p && user?.role === 'customer' && <ProfileForm profile={p} onSaved={() => { toast.success('Profile saved.'); profile.reload(); void refreshUser(); }} />}
         <PasswordForm onDone={async () => { toast.success('Password changed.'); await refreshUser(); if (user?.restriction) nav('/'); }} />
         <TwoFactor enabled={!!p?.twoFactorEnabled} onChanged={async () => { profile.reload(); await refreshUser(); }} />
       </div>
+    </div>
+  );
+}
+
+function PhotoCard({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const pick = async (file?: File) => {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { setError('Choose a JPG, PNG or WebP picture.'); return; }
+    if (file.size > 5 * 1024 * 1024) { setError('The picture must be under 5 MB.'); return; }
+    setBusy(true); setError('');
+    try { await updateProfilePhoto(file); onSaved(); } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="card-pad flex flex-wrap items-center gap-4">
+      <Avatar person={profile} className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-brand-gradient text-2xl font-bold text-white" />
+      <div className="min-w-0 flex-1">
+        <h2 className="flex items-center gap-2 font-display text-lg font-bold"><LuCamera className="text-brand-600" /> Profile photo</h2>
+        <p className="text-sm text-mute">JPG, PNG or WebP, up to 5 MB.</p>
+        {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+      </div>
+      <label className="btn-light cursor-pointer">
+        {busy ? <Spinner /> : null} {profile.profileImage ? 'Change photo' : 'Upload photo'}
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
+      </label>
     </div>
   );
 }

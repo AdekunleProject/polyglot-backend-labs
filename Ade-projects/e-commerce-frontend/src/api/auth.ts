@@ -70,3 +70,9 @@ export const twoFactorDisable = (code: string, password?: string) => api.post('/
 export function updateProfile(fields: Record<string, string | undefined>) {
   return api.patch<Profile>('/users/update-customer-profile', fields);
 }
+
+export function updateProfilePhoto(file: File) {
+  const fd = new FormData();
+  fd.append('image', file);
+  return api.patch<Profile>('/users/update-customer-profile', fd);
+}

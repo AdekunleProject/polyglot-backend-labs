@@ -3,8 +3,8 @@ import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { FileUpload } from '../aws/aws.file-upload';
 
-/** Catalogue pictures only. Receipts, refund evidence and profile photos are never served here. */
-const PUBLIC_FOLDERS = /^(products|variants|brands)\/[^/]/;
+/** Catalogue pictures and profile photos. Receipts and refund evidence are never served here. */
+const PUBLIC_FOLDERS = /^(products|variants|brands|users)\/[^/]/;
 
 @SkipThrottle()
 @Controller('media')

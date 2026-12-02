@@ -24,7 +24,6 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateCustomerProfileDto } from './dto/update-customer-profile.dto';
 import { CreateAdminProfileDto } from './dto/create-adminProfile.dto';
 import { FileUpload } from 'src/aws/aws.file-upload';
-import { ProfileImageProvider } from '../common/enums/profile-image-provider.enum';
 import { NotificationsService } from 'src/notifications/notification.service';
 import { NotificationType } from 'src/notifications/schemas/notification.schema';
 import { AuditService } from 'src/audit/audit.service';
@@ -68,16 +67,9 @@ export class UsersService {
     }
   }
 
-  private async resolveProfileImage(user: User): Promise<string | undefined> {
-    if (!user.profileImage) {
-      return undefined;
-    }
-
-    if (user.profileImageProvider === ProfileImageProvider.GOOGLE) {
-      return user.profileImage;
-    }
-
-    return this.fileUpload.getDownloadUrl(user.profileImage);
+  /** A Google picture is already a link. An upload is a path the app serves from /media. */
+  private resolveProfileImage(user: User): Promise<string | undefined> {
+    return Promise.resolve(user.profileImage || undefined);
   }
 
   async findById(userId: string) {

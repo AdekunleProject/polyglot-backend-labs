@@ -133,14 +133,9 @@ export class AuthService {
     };
   }
 
-  private async resolveProfileImage(user: User): Promise<string | undefined> {
-    if (!user.profileImage) {
-      return undefined;
-    }
-    if (user.profileImageProvider === ProfileImageProvider.GOOGLE) {
-      return user.profileImage;
-    }
-    return this.fileUpload.getDownloadUrl(user.profileImage);
+  /** A Google picture is already a link. An upload is a path the app serves from /media. */
+  private resolveProfileImage(user: User): Promise<string | undefined> {
+    return Promise.resolve(user.profileImage || undefined);
   }
 
   private signAccessToken(user: User): Promise<string> {

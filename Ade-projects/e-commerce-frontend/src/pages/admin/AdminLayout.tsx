@@ -5,7 +5,8 @@ import type { IconType } from 'react-icons';
 import { Logo } from '../../components/Logo';
 import { Bell, DemoBanner } from '../../components/Layout';
 import { useAuth } from '../../context/AuthContext';
-import { initials, ROLE_LABEL } from '../../lib/format';
+import { ROLE_LABEL } from '../../lib/format';
+import { Avatar } from '../../components/Avatar';
 import type { Role } from '../../types';
 
 interface Item { to: string; label: string; icon: IconType; roles: Role[]; end?: boolean }
@@ -44,7 +45,7 @@ export default function AdminLayout() {
       </nav>
       <div className="m-3 space-y-1 rounded-2xl border border-white/10 bg-white/5 p-3">
         <div className="flex items-center gap-3 px-1 pb-2">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-white">{initials(user)}</span>
+          <Avatar person={user} className="grid h-9 w-9 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-white" />
           <div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{user.firstname} {user.lastname}</p><p className="truncate text-xs text-white/50">{user.email}</p></div>
         </div>
         <Link to="/" className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold text-white/70 hover:bg-white/10 hover:text-white"><LuExternalLink /> View the store</Link>

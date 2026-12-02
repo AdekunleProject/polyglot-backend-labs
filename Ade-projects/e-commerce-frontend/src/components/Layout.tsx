@@ -8,7 +8,8 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import * as shop from '../api/shop';
 import { DEMO, resetDemo } from '../demo/server';
-import { initials, isStaff, ROLE_LABEL, timeAgo } from '../lib/format';
+import { isStaff, ROLE_LABEL, timeAgo } from '../lib/format';
+import { Avatar } from './Avatar';
 import type { AppNotification } from '../types';
 
 function useOutside(onOut: () => void) {
@@ -105,7 +106,7 @@ function UserMenu() {
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-xl py-1.5 pl-1.5 pr-2.5 transition hover:bg-brand-50" aria-haspopup="menu" aria-expanded={open}>
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-gradient font-display text-sm font-bold text-white">{initials(user)}</span>
+        <Avatar person={user} className="grid h-8 w-8 place-items-center rounded-lg bg-brand-gradient font-display text-sm font-bold text-white" />
         <span className="hidden text-left leading-tight lg:block"><span className="block text-sm font-semibold">{user.firstname}</span><span className="block text-[11px] text-mute">{ROLE_LABEL[user.role]}</span></span>
         <LuChevronDown className="hidden text-mute lg:block" />
       </button>
