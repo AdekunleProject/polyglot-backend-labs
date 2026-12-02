@@ -124,6 +124,7 @@ on('POST', '/auth/login', ({ body }) => {
   if (!u || u.password !== body.password) return fail(401, 'Invalid credentials');
   if (u.deactivatedAt || u.deletedAt) return fail(403, 'This account is not active. Contact support.');
   if (!u.isVerified) return fail(403, 'Please verify your email first. Use the code we sent you.');
+  load().socialFresh = null;
   if (u.twoFactorEnabled) return { twoFactorRequired: true, challengeToken: `demo.challenge.${u.id}`, message: 'Enter the code from your authenticator app.' };
   return session(u);
 });
@@ -145,6 +146,7 @@ on('POST', '/auth/social/:provider', ({ params, body }) => {
   }
   u.isVerified = true;
   u[`${provider}Linked`] = true;
+  d.socialFresh = u.id;
   save();
   if (u.twoFactorEnabled) return { twoFactorRequired: true, challengeToken: `demo.challenge.${u.id}`, email: u.email, message: 'Enter the code from your authenticator app.' };
   return session(u);
@@ -202,7 +204,15 @@ on('POST', '/auth/refresh', ({ body }) => {
   return { accessToken: s.accessToken, refreshToken: s.refreshToken };
 });
 on('POST', '/auth/logout', () => ({ message: 'Signed out' }));
-on('GET', '/auth/me', (c) => { const u = guard(c); return session(u).user; });
+on('GET', '/auth/me', (c) => { const u = guard(c); const d = load(); return { ...session(u).user, canSetPassword: d.socialFresh === u.id }; });
+on('POST', '/users/me/set-password', (c) => {
+  const u = guard(c);
+  const d = load();
+  if (d.socialFresh !== u.id) return fail(403, 'Sign in with Google or Apple again, then set your password.');
+  validatePassword(String(c.body.newPassword ?? ''));
+  u.password = c.body.newPassword; u.mustChangePassword = false; save();
+  return { message: 'Password set.' };
+});
 on('POST', '/auth/2fa/setup', (c) => { guard(c); return { secret: 'HARLIMSHOPALLDEMO2FA', otpauthUrl: 'otpauth://totp/Harlim%20ShopAll:demo?secret=HARLIMSHOPALLDEMO2FA&issuer=Harlim%20ShopAll' }; });
 on('POST', '/auth/2fa/enable', (c) => {
   const u = guard(c);

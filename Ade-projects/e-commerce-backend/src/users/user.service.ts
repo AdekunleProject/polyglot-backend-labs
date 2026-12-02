@@ -40,6 +40,7 @@ import {
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import { UpdateOtherProfileDto } from './dto/update-other-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { SetPasswordDto } from './dto/set-password.dto';
 
 @Injectable()
 export class UsersService {
@@ -295,6 +296,25 @@ export class UsersService {
   }
 
   /** Needs the current password, then signs the account out everywhere. */
+  /**
+   * Lets someone who signed in with Google or Apple add a password without
+   * knowing the random one their account started with. The sign-in that
+   * just happened is the proof, so it only works on that fresh token.
+   */
+  async setPassword(userId: string, freshSocialSignIn: boolean, dto: SetPasswordDto) {
+    if (!freshSocialSignIn) {
+      throw new ForbiddenException(
+        'Sign in with Google or Apple again, then set your password.',
+      );
+    }
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new NotFoundException('User not found');
+    user.password = await bcrypt.hash(dto.newPassword, 12);
+    user.mustChangePassword = false;
+    await user.save();
+    return { message: 'Password set. You can now sign in with your email and password too.' };
+  }
+
   async changePassword(userId: string, dto: ChangePasswordDto) {
     const user = await this.userModel.findById(userId).select('+password');
     if (!user) throw new NotFoundException('User not found');

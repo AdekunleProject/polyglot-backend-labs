@@ -9,6 +9,8 @@ export interface User {
   role: Role;
   profileImage?: string;
   restriction?: Restriction;
+  /** True right after a Google or Apple sign-in: a password can be added without the current one. */
+  canSetPassword?: boolean;
 }
 
 export interface Profile extends User {

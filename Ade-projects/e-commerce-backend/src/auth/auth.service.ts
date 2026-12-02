@@ -122,11 +122,13 @@ export class AuthService {
   }
 
   /** Who is signed in, with the name and picture the app shows. */
-  async me(current: { id: string; email: string; role: User['role']; restriction?: unknown }) {
+  async me(current: { id: string; email: string; role: User['role']; restriction?: unknown; social?: boolean }) {
     const user = await this.userModel.findById(current.id);
     if (!user) throw new UnauthorizedException();
+    const { social, ...rest } = current;
     return {
-      ...current,
+      ...rest,
+      canSetPassword: social === true,
       firstname: user.firstname,
       lastname: user.lastname,
       profileImage: await this.resolveProfileImage(user),
@@ -138,9 +140,14 @@ export class AuthService {
     return Promise.resolve(user.profileImage || undefined);
   }
 
-  private signAccessToken(user: User): Promise<string> {
+  private signAccessToken(user: User, social = false): Promise<string> {
     return this.jwtService.signAsync(
-      { sub: user._id.toString(), email: user.email, role: user.role },
+      {
+        sub: user._id.toString(),
+        email: user.email,
+        role: user.role,
+        ...(social ? { social: true } : {}),
+      },
       {
         secret: this.configService.getOrThrow<string>('JWT_SECRET'),
         expiresIn: this.accessTokenTtl,
@@ -314,7 +321,7 @@ export class AuthService {
         message: 'Enter the code from your authenticator app at POST /auth/2fa/login.',
       };
     }
-    return this.issueTokens(user);
+    return this.issueTokens(user, true);
   }
 
   /** A random password nobody knows. The person can set a real one with "forgot password". */
@@ -399,9 +406,9 @@ export class AuthService {
     }
   }
 
-  private async issueTokens(user: User) {
+  private async issueTokens(user: User, social = false) {
     this.assertAccountUsable(user);
-    const accessToken = await this.signAccessToken(user);
+    const accessToken = await this.signAccessToken(user, social);
     const refreshToken = await this.startSession(user._id.toString());
 
     await this.notificationsService.notifyUser(

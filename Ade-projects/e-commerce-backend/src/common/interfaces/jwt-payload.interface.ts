@@ -10,4 +10,6 @@ export interface JwtPayload {
   sub: string;
   email: string;
   role: Role;
+  /** Set only on a token issued by a Google or Apple sign-in. */
+  social?: boolean;
 }

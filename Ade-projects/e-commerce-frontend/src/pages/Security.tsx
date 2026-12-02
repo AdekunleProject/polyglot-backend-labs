@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LuCamera, LuKeyRound, LuShieldCheck, LuUser } from 'react-icons/lu';
-import { changePassword, fetchProfile, twoFactorDisable, twoFactorEnable, twoFactorSetup, updateProfile, updateProfilePhoto } from '../api/auth';
+import { changePassword, fetchProfile, twoFactorDisable, twoFactorEnable, setPassword, twoFactorSetup, updateProfile, updateProfilePhoto } from '../api/auth';
 import { errorMessage } from '../api/client';
 import { Alert, Field, PageLoader, Spinner, useAsync } from '../components/ui';
 import { PasswordInput, PasswordRules, passwordOk } from '../components/AuthShell';
@@ -19,6 +19,8 @@ export default function Security() {
   const profile = useAsync(fetchProfile, []);
   const toast = useToast();
   const nav = useNavigate();
+  const [passwordSet, setPasswordSet] = useState(false);
+  useEffect(() => { void refreshUser(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (profile.loading) return <PageLoader />;
   const p = profile.data;
@@ -35,7 +37,9 @@ export default function Security() {
       <div className="space-y-6">
         {p && !DEMO && <PhotoCard profile={p} onSaved={() => { toast.success('Photo updated.'); profile.reload(); void refreshUser(); }} />}
         {p && user?.role === 'customer' && <ProfileForm profile={p} onSaved={() => { toast.success('Profile saved.'); profile.reload(); void refreshUser(); }} />}
-        <PasswordForm onDone={async () => { toast.success('Password changed.'); await refreshUser(); if (user?.restriction) nav('/'); }} />
+        {user?.canSetPassword && !passwordSet
+          ? <SetPasswordForm onDone={() => { setPasswordSet(true); toast.success('Password set. You can now sign in with your email too.'); }} />
+          : <PasswordForm onDone={async () => { toast.success('Password changed.'); await refreshUser(); if (user?.restriction) nav('/'); }} />}
         <TwoFactor enabled={!!p?.twoFactorEnabled} onChanged={async () => { profile.reload(); await refreshUser(); }} />
       </div>
     </div>
@@ -87,6 +91,33 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
       <div className="grid gap-4 sm:grid-cols-2"><Field label="Email" hint="Contact support to change your email."><input className="field bg-slate-50" value={profile.email} readOnly /></Field><Field label="Phone"><input className="field" type="tel" value={f.phoneNumber} onChange={set('phoneNumber')} /></Field></div>
       <Field label="Address"><input className="field" value={f.address} onChange={set('address')} /></Field>
       <div className="flex justify-end"><button className="btn-primary" disabled={busy}>{busy && <Spinner />} Save changes</button></div>
+    </form>
+  );
+}
+
+function SetPasswordForm({ onDone }: { onDone: () => void }) {
+  const [pw, setPw] = useState('');
+  const [again, setAgain] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!passwordOk(pw)) { setError('The password does not meet the rules.'); return; }
+    if (pw !== again) { setError('The passwords do not match.'); return; }
+    setBusy(true); setError('');
+    try { await setPassword(pw); setPw(''); setAgain(''); onDone(); } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
+  };
+  return (
+    <form onSubmit={submit} className="card-pad space-y-4" noValidate>
+      <h2 className="flex items-center gap-2 font-display text-lg font-bold"><LuKeyRound className="text-brand-600" /> Set a password</h2>
+      <p className="text-sm text-mute">You signed in with Google or Apple, so this account has no password yet. Set one to sign in with your email too. Google or Apple still works.</p>
+      {error && <Alert>{error}</Alert>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="New password"><PasswordInput value={pw} onChange={setPw} autoComplete="new-password" /></Field>
+        <Field label="Confirm password"><PasswordInput value={again} onChange={setAgain} autoComplete="new-password" /></Field>
+      </div>
+      <PasswordRules value={pw} />
+      <div className="flex justify-end"><button className="btn-primary" disabled={busy}>{busy && <Spinner />} Set password</button></div>
     </form>
   );
 }

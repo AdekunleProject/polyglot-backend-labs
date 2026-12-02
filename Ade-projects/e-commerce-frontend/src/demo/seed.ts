@@ -6,6 +6,8 @@ export interface Db {
   users: Rec[]; brands: Rec[]; categories: Rec[]; products: Rec[]; variants: Rec[];
   carts: Record<string, Rec[]>; orders: Rec[]; payments: Rec[]; refunds: Rec[];
   notifications: Rec[]; audit: Rec[]; reviews: Rec[]; seq: number;
+  /** Id of the person who just signed in with Google or Apple (they may set a password). */
+  socialFresh?: string | null;
 }
 
 export const DEMO_PASSWORD = 'Demo@1234';

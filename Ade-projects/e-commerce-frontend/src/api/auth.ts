@@ -76,3 +76,5 @@ export function updateProfilePhoto(file: File) {
   fd.append('image', file);
   return api.patch<Profile>('/users/update-customer-profile', fd);
 }
+
+export const setPassword = (newPassword: string) => api.post<{ message: string }>('/users/me/set-password', { newPassword });

@@ -49,6 +49,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       id: user._id.toString(),
       email: user.email,
       role: user.role,
+      social: payload.social === true,
       restriction: restrictionFor(user, this.requireAdminTwoFactor),
     };
   }

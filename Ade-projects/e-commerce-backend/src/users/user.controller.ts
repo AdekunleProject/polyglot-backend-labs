@@ -22,6 +22,7 @@ import { Roles } from 'src/common/decorators/roles.decorator';
 import { Role } from 'src/common/enums/role.enum';
 import { ChangeRoleDto } from './dto/change-role.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { SetPasswordDto } from './dto/set-password.dto';
 import { ReasonDto } from './dto/reason.dto';
 import { UpdateOtherProfileDto } from './dto/update-other-profile.dto';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
@@ -105,6 +106,15 @@ export class UsersController {
       updateCustomerProfileDto,
       image,
     );
+  }
+
+  @Post('me/set-password')
+  @UseGuards(JwtAuthGuard)
+  setPassword(
+    @CurrentUser() user: CurrentUserInterface,
+    @Body() dto: SetPasswordDto,
+  ) {
+    return this.usersService.setPassword(user.id, user.social === true, dto);
   }
 
   @Post('me/change-password')
