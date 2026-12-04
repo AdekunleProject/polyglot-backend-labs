@@ -15,7 +15,7 @@ const suite = url ? describe : describe.skip;
 interface Pod {
   http: HttpServer;
   io: Server;
-  close: () => void;
+  close: () => Promise<void>;
   port: number;
 }
 
@@ -48,8 +48,8 @@ suite('Socket.IO Redis adapter across two pods', () => {
   afterAll(async () => {
     client.close();
     for (const pod of [podA, podB]) {
-      pod.close();
       await pod.io.close();
+      await pod.close();
     }
   });
 

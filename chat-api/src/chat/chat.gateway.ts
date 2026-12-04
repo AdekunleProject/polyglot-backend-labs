@@ -42,7 +42,7 @@ export class ChatGateway
     private readonly messages: MessagesService,
   ) {}
 
-  private closeAdapter?: () => void;
+  private closeAdapter?: () => Promise<void>;
 
   afterInit(server: Server) {
     this.realtime.server = server;
@@ -63,8 +63,8 @@ export class ChatGateway
     });
   }
 
-  onModuleDestroy() {
-    this.closeAdapter?.();
+  async onModuleDestroy() {
+    await this.closeAdapter?.();
   }
 
   private async authenticate(socket: Socket): Promise<number> {
