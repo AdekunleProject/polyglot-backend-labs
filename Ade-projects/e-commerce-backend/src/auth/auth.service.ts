@@ -3,6 +3,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { isTemporaryPasswordExpired } from './temporary-password';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from '../users/schemas/user.schema';
 import { Model } from 'mongoose';
@@ -376,6 +377,12 @@ export class AuthService {
     if (!user.isVerified) {
       throw new UnauthorizedException(
         'Please verify your email before logging in.',
+      );
+    }
+    // Checked after the password, so it never reveals whether an email exists.
+    if (isTemporaryPasswordExpired(user)) {
+      throw new UnauthorizedException(
+        'Your temporary password has expired. Use Forgot password, or ask an admin to send you a new one.',
       );
     }
     if (user.twoFactorEnabled) {

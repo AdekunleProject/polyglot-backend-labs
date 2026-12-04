@@ -88,6 +88,8 @@ export class User extends Document {
 
   // True for an account an admin created, until the emailed password is changed.
   @Prop({ default: false }) mustChangePassword!: boolean;
+  // When the emailed temporary password stops working. Null on older accounts.
+  @Prop({ type: Date, default: null }) temporaryPasswordExpiresAt?: Date | null;
   @Prop({ required: false, default: null }) token!: string;
   @Prop({ type: String, default: null }) resetToken!: string;
   @Prop({ type: Date, default: null }) resetTokenExpires!: Date;

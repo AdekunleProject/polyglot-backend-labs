@@ -168,6 +168,16 @@ export class UsersController {
     return this.usersService.changeRole(user, userId, dto.role);
   }
 
+  @Post(':userId/resend-temporary-password')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.SUPERADMIN, Role.ADMIN)
+  resendTemporaryPassword(
+    @CurrentUser() user: CurrentUserInterface,
+    @Param('userId') userId: string,
+  ) {
+    return this.usersService.resendTemporaryPassword(user, userId);
+  }
+
   @Patch(':userId/deactivate')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.SUPERADMIN, Role.ADMIN)

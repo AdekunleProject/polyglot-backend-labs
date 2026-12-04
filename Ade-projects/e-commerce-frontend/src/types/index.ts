@@ -22,6 +22,7 @@ export interface Profile extends User {
   dateOfBirth?: string;
   isVerified?: boolean;
   twoFactorEnabled?: boolean;
+  mustChangePassword?: boolean;
   isActive?: boolean;
   deactivatedAt?: string | null;
   deletedAt?: string | null;

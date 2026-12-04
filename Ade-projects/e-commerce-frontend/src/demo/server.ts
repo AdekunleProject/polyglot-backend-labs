@@ -261,6 +261,7 @@ const targetUser = (c: Ctx): Rec => {
 };
 const needReason = (c: Ctx) => { const r = String(c.body.reason ?? '').trim(); if (r.length < 5 || r.length > 500) fail(400, 'reason must be between 5 and 500 characters'); return r; };
 on('PATCH', '/users/:id/deactivate', (c) => { const u = targetUser(c); const reason = needReason(c); u.deactivatedAt = nowIso(); record(c.user, 'user.deactivate', { type: 'user', id: u.id }, { reason }); save(); return publicUser(u); });
+on('POST', '/users/:id/resend-temporary-password', (c) => { guard(c, 'admin', 'superadmin'); const u = targetUser(c); if (!u.mustChangePassword) return fail(400, 'This person has already chosen their own password.'); u.password = 'Temp@12345'; record(c.user, 'user.resend-temporary-password', { type: 'user', id: u.id }); save(); return { message: 'A new temporary password was emailed to them.' }; });
 on('PATCH', '/users/:id/activate', (c) => { const u = targetUser(c); u.deactivatedAt = null; record(c.user, 'user.activate', { type: 'user', id: u.id }); save(); return publicUser(u); });
 on('DELETE', '/users/:id', (c) => { const u = targetUser(c); const reason = needReason(c); u.deletedAt = nowIso(); record(c.user, 'user.delete', { type: 'user', id: u.id }, { reason }); save(); return { message: 'Account deleted' }; });
 on('PATCH', '/users/:id/restore', (c) => { const u = targetUser(c); u.deletedAt = null; record(c.user, 'user.restore', { type: 'user', id: u.id }); save(); return publicUser(u); });

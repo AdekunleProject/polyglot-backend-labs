@@ -4,6 +4,7 @@ import type { AuditEntry, Page, Profile, Role, SalesReport, StaffRow } from '../
 export const listUsers = (params: { page?: number; limit?: number; search?: string; deleted?: boolean } = {}) =>
   api.get<Page<Profile>>('/users', params);
 export const changeRole = (id: string, role: Role) => api.patch(`/users/${id}/role`, { role });
+export const resendTemporaryPassword = (id: string) => api.post(`/users/${id}/resend-temporary-password`);
 export const deactivateUser = (id: string, reason: string) => api.patch(`/users/${id}/deactivate`, { reason });
 export const activateUser = (id: string) => api.patch(`/users/${id}/activate`, {});
 export const deleteUser = (id: string, reason: string) => api.delete(`/users/${id}`, { reason });

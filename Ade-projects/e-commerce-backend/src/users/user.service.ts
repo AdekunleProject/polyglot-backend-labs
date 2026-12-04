@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto';
+import { DEFAULT_TEMP_PASSWORD_HOURS, temporaryPasswordExpiry } from '../auth/temporary-password';
 import {
   Injectable,
   NotFoundException,
@@ -433,6 +434,69 @@ export class UsersService {
     }
   }
 
+  private tempPasswordHours(): number {
+    const hours = Number(this.config.get('TEMP_PASSWORD_HOURS'));
+    return hours > 0 ? hours : DEFAULT_TEMP_PASSWORD_HOURS;
+  }
+
+  /**
+   * Sends a new temporary password to someone who has not yet chosen their own
+   * (for example the first one expired). Same rules as creating the account:
+   * only someone above them can do it, and in production the password changes
+   * only if the email really went out.
+   */
+  async resendTemporaryPassword(actor: CurrentUserInterface, id: string) {
+    const user = await this.requireAccess(actor, id, canGovern);
+    if (user.deletedAt) {
+      throw new BadRequestException('This account is deleted. Restore it instead.');
+    }
+    if (!user.mustChangePassword) {
+      throw new BadRequestException(
+        'This person has already chosen their own password.',
+      );
+    }
+    const defaultPassword = randomBytes(9).toString('base64url');
+    const hours = this.tempPasswordHours();
+    const emailed = await this.mailService.sendEmail(
+      user.email,
+      'Your new temporary password',
+      [
+        `Hello ${user.firstname},`,
+        '',
+        `Email: ${user.email}`,
+        `Temporary password: ${defaultPassword}`,
+        '',
+        `Sign in and change this password within ${hours} hours, or it stops working.`,
+      ].join('\n'),
+    );
+    if (!emailed && this.config.get('NODE_ENV') === 'production') {
+      throw new ServiceUnavailableException(
+        'The email could not be sent, so the password was not changed. Check the mail settings and try again.',
+      );
+    }
+    await this.userModel.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          password: await bcrypt.hash(defaultPassword, 12),
+          temporaryPasswordExpiresAt: temporaryPasswordExpiry(hours),
+          sessions: [],
+        },
+      },
+    );
+    await this.audit.record(actor.id, 'user.resend-temporary-password', {
+      type: 'user',
+      id: user._id.toString(),
+    });
+    return emailed
+      ? { message: 'A new temporary password was emailed to them.' }
+      : {
+          message:
+            'Email is not available here, so the temporary password is shown once (never in production).',
+          defaultPassword,
+        };
+  }
+
   /**
    * Staff create an account. A one-time password is generated and emailed to
    * the new user, who must change it before doing anything else.
@@ -469,8 +533,9 @@ export class UsersService {
       password: hashedPassword,
       role,
       isVerified: true,
-      // The emailed password is only for the first sign-in.
+      // The emailed password is only for the first sign-in, and only for a while.
       mustChangePassword: true,
+      temporaryPasswordExpiresAt: temporaryPasswordExpiry(this.tempPasswordHours()),
     });
     await user.save();
 
@@ -484,7 +549,7 @@ export class UsersService {
         `Email: ${user.email}`,
         `Temporary password: ${defaultPassword}`,
         '',
-        'Sign in and change this password straight away.',
+        `Sign in and change this password within ${this.tempPasswordHours()} hours, or it stops working.`,
       ].join('\n'),
     );
     if (!emailed && this.config.get('NODE_ENV') === 'production') {

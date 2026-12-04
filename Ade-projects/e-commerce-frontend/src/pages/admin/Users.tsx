@@ -59,6 +59,7 @@ export default function Users() {
                       <button className="btn-ghost btn-sm" onClick={() => run(() => adm.restoreUser(id), 'Account restored')}>Restore</button>
                     ) : <>
                       {canAdmin && <button className="btn-ghost btn-sm" onClick={() => setPending({ user: u, kind: 'role' })}>Role</button>}
+                      {u.mustChangePassword && <button className="btn-ghost btn-sm" onClick={() => run(() => adm.resendTemporaryPassword(id), 'A new temporary password was sent')}>Resend password</button>}
                       {u.deactivatedAt ? <button className="btn-ghost btn-sm" onClick={() => run(() => adm.activateUser(id), 'Account reactivated')}>Reactivate</button>
                         : <button className="btn-ghost btn-sm" onClick={() => setPending({ user: u, kind: 'deactivate' })}>Deactivate</button>}
                       <button className="btn-ghost btn-sm text-rose-600" onClick={() => setPending({ user: u, kind: 'delete' })}>Delete</button>
