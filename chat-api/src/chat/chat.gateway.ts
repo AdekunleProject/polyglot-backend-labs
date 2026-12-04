@@ -1,4 +1,4 @@
-import { Logger, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Logger, OnModuleDestroy, UsePipes, ValidationPipe } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
@@ -17,6 +17,7 @@ import { ConversationsService } from './conversations.service';
 import { ReceiptDto, SendMessageDto, TypingDto } from './dto/chat.dto';
 import { MessagesService } from './messages.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { attachRedisAdapter } from '../realtime/redis-adapter';
 
 interface SocketData {
   userId: number;
@@ -27,7 +28,9 @@ type Ack<T> = { ok: true; data: T } | { ok: false; error: string };
 
 @WebSocketGateway({ maxHttpBufferSize: 1e5, pingInterval: 20_000, pingTimeout: 20_000 })
 @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
-export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+export class ChatGateway
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy
+{
   private readonly logger = new Logger(ChatGateway.name);
   @WebSocketServer() server: Server;
 
@@ -39,8 +42,16 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     private readonly messages: MessagesService,
   ) {}
 
+  private closeAdapter?: () => void;
+
   afterInit(server: Server) {
     this.realtime.server = server;
+    // With REDIS_URL set, every copy of the API shares its live sockets, so an
+    // emit on one pod reaches devices connected to another. Off in tests.
+    const redisUrl = process.env.REDIS_URL;
+    if (redisUrl && process.env.NODE_ENV !== 'test' && process.env.SOCKET_ADAPTER !== 'off') {
+      this.closeAdapter = attachRedisAdapter(server, redisUrl);
+    }
     // The token is checked before the connection exists, against the database.
     server.use((socket, next) => {
       void this.authenticate(socket)
@@ -50,6 +61,10 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         })
         .catch(() => next(new Error('unauthorized')));
     });
+  }
+
+  onModuleDestroy() {
+    this.closeAdapter?.();
   }
 
   private async authenticate(socket: Socket): Promise<number> {
