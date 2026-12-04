@@ -583,7 +583,7 @@ on('DELETE', '/variants/:id', (c) => {
 for (const [path, key] of [['brands', 'brands'], ['categories', 'categories']] as const) {
   on('GET', `/${path}`, () => load()[key]);
   on('POST', `/${path}`, (c) => {
-    guard(c, 'manager', 'admin', 'superadmin');
+    guard(c, 'manager', 'superadmin');
     const name = String(c.body.name ?? '').trim();
     if (!name) return fail(400, 'name should not be empty');
     if (load()[key].some((x) => x.name.toLowerCase() === name.toLowerCase())) return fail(409, 'Already exists');
@@ -592,7 +592,7 @@ for (const [path, key] of [['brands', 'brands'], ['categories', 'categories']] a
     return item;
   });
   on('DELETE', `/${path}/:id`, (c) => {
-    guard(c, 'manager', 'admin', 'superadmin');
+    guard(c, 'manager', 'superadmin');
     (load() as any)[key] = load()[key].filter((x) => x._id !== c.params[0]); save();
     return { message: 'Deleted' };
   });
