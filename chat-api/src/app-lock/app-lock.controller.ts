@@ -5,12 +5,16 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { perMinute } from '../auth/throttle';
 import { AppLockService } from './app-lock.service';
-import { PasscodeDto, SetAppLockDto, UpdateAppLockDto } from './dto/app-lock.dto';
+import { PasscodeDto, ScanPermitDto, SetAppLockDto, UpdateAppLockDto } from './dto/app-lock.dto';
+import { ScanPermitService } from './scan-permit.service';
 
 @Controller('app-lock')
 @UseGuards(JwtAuthGuard)
 export class AppLockController {
-  constructor(private readonly lock: AppLockService) {}
+  constructor(
+    private readonly lock: AppLockService,
+    private readonly permits: ScanPermitService,
+  ) {}
 
   @Get()
   status(@CurrentUser() user: AuthUser) {
@@ -54,5 +58,13 @@ export class AppLockController {
   @Throttle(perMinute(30))
   unlockWithBiometric(@CurrentUser() user: AuthUser) {
     return this.lock.unlockWithBiometric(user);
+  }
+
+  /** Confirm before scanning a QR code. The permit it returns goes in the X-Scan-Permit header. */
+  @Post('scan-permit')
+  @HttpCode(200)
+  @Throttle(perMinute(20))
+  scanPermit(@CurrentUser() user: AuthUser, @Body() dto: ScanPermitDto) {
+    return this.permits.issue(user, dto);
   }
 }

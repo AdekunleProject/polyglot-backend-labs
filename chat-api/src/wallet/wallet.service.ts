@@ -17,6 +17,7 @@ import { BlocksService } from '../chat/blocks.service';
 import { ConversationsService } from '../chat/conversations.service';
 import { MessagesService } from '../chat/messages.service';
 import { PushService } from '../devices/push.service';
+import { StaffAlertsService } from '../staff-alerts/staff-alerts.service';
 import { decodeCursor, encodeCursor } from '../common/cursor';
 import { rowsOf } from '../common/rows-of';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -79,6 +80,7 @@ export class WalletService {
     private readonly messages: MessagesService,
     private readonly contacts: ContactsService,
     private readonly blocks: BlocksService,
+    private readonly alerts: StaffAlertsService,
   ) {}
 
   private get limits() {
@@ -406,6 +408,12 @@ export class WalletService {
       reason.trim(),
     ]);
     await this.audit.record(adminId, 'wallet.freeze', userId, { reason: reason.trim() });
+    void this.alerts.notify('wallet.frozen', {
+      title: 'Wallet frozen',
+      body: `The wallet of user ${userId} was frozen: ${reason.trim()}`,
+      data: { userId },
+      actorId: adminId,
+    });
     return { message: 'Wallet frozen' };
   }
 
@@ -413,6 +421,12 @@ export class WalletService {
     await this.requireUser(userId);
     await this.db.query(`UPDATE wallets SET "frozenAt" = NULL, "frozenReason" = NULL WHERE "userId" = $1`, [userId]);
     await this.audit.record(adminId, 'wallet.unfreeze', userId, { reason: reason.trim() });
+    void this.alerts.notify('wallet.unfrozen', {
+      title: 'Wallet unfrozen',
+      body: `The wallet of user ${userId} was unfrozen: ${reason.trim()}`,
+      data: { userId },
+      actorId: adminId,
+    });
     return { message: 'Wallet unfrozen' };
   }
 
@@ -447,6 +461,12 @@ export class WalletService {
         reason: reason.trim(),
       });
       this.notify(reversal, 'A payment was reversed');
+      void this.alerts.notify('wallet.reversed', {
+        title: 'Payment reversed',
+        body: `Transaction ${transactionId} was reversed: ${reason.trim()}`,
+        data: { transactionId },
+        actorId: adminId,
+      });
       return present(reversal);
     } catch (error) {
       const code = (error as { code?: string }).code;
@@ -472,8 +492,16 @@ export class WalletService {
       `SELECT (SELECT COALESCE(SUM(balance), 0) FROM wallets)::text AS "inWallets",
               (SELECT COALESCE(-SUM(amount), 0) FROM ledger_entries WHERE "userId" IS NULL)::text AS "fundedFromOutside"`,
     )) as { inWallets: string; fundedFromOutside: string }[];
+    const ok = wallets.length === 0 && unbalanced.length === 0 && totals[0].inWallets === totals[0].fundedFromOutside;
+    if (!ok) {
+      void this.alerts.notify('wallet.books_do_not_balance', {
+        title: 'Wallet books do not balance',
+        body: `${wallets.length} wallet(s) differ from their ledger and ${unbalanced.length} transaction(s) do not add up. Open the reconcile report.`,
+        data: { walletMismatches: wallets.length, unbalancedTransactions: unbalanced.length },
+      });
+    }
     return {
-      ok: wallets.length === 0 && unbalanced.length === 0 && totals[0].inWallets === totals[0].fundedFromOutside,
+      ok,
       walletMismatches: wallets,
       unbalancedTransactions: unbalanced,
       totals: { inWallets: Number(totals[0].inWallets), fundedFromOutside: Number(totals[0].fundedFromOutside) },

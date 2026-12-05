@@ -6,6 +6,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -14,6 +15,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { In, IsNull, Not, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
+import { StaffAlertsService } from '../staff-alerts/staff-alerts.service';
 import type { AuthUser } from '../auth/auth-user.type';
 import { FileUpload } from '../aws/aws.file-upload';
 import { BCRYPT_SALT_ROUNDS } from '../auth/auth.constant';
@@ -38,7 +40,18 @@ export class UsersService {
     private readonly mailService: MailService,
     private readonly config: ConfigService,
     private readonly audit: AuditService,
+    @Optional() private readonly alerts?: StaffAlertsService,
   ) {}
+
+  private tellAboutNewStaff(actor: AuthUser, userId: number, role: Role) {
+    if (role === Role.USER) return;
+    void this.alerts?.notify('staff.created', {
+      title: 'New team member',
+      body: `A ${role} account was created.`,
+      data: { userId, role },
+      actorId: actor.id,
+    });
+  }
 
   /** A stored image key becomes a 30 minute link. Google pictures are URLs already. */
   private async resolveProfileImage(user: User): Promise<string | undefined> {
@@ -175,6 +188,7 @@ export class UsersService {
     );
     if (emailed) {
       await this.audit.record(actor.id, 'user.create', user.id, { role });
+      this.tellAboutNewStaff(actor, user.id, role);
       return {
         message: 'User created. The temporary password was emailed to them.',
         user: await this.toPublic(user),
@@ -187,6 +201,7 @@ export class UsersService {
       );
     }
     await this.audit.record(actor.id, 'user.create', user.id, { role });
+    this.tellAboutNewStaff(actor, user.id, role);
     return {
       message:
         'User created. Email is not available here, so the temporary password is shown once (never in production).',
@@ -279,6 +294,12 @@ export class UsersService {
       user.role = role;
       await this.usersRepository.save(user);
       await this.audit.record(actor.id, 'user.role_change', user.id, { from, to: role });
+      void this.alerts?.notify('staff.role_changed', {
+        title: 'A role was changed',
+        body: `${user.firstname} ${user.lastname} went from ${from} to ${role}.`,
+        data: { userId: user.id, from, to: role },
+        actorId: actor.id,
+      });
     }
     return { message: 'Role updated', user: await this.toPublic(user) };
   }

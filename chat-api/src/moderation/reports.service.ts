@@ -15,6 +15,7 @@ import { MediaService, StoredMedia } from '../chat/media.service';
 import { decodeCursor, encodeCursor } from '../common/cursor';
 import { rowsOf } from '../common/rows-of';
 import { PushService } from '../devices/push.service';
+import { StaffAlertsService } from '../staff-alerts/staff-alerts.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { VISIBLE_TO_1 } from '../status/status.service';
 import { UsersService } from '../users/users.service';
@@ -60,6 +61,7 @@ export class ReportsService {
     private readonly audit: AuditService,
     private readonly realtime: RealtimeService,
     private readonly push: PushService,
+    private readonly alerts: StaffAlertsService,
   ) {}
 
   // ---- Report ----
@@ -97,6 +99,12 @@ export class ReportsService {
         reportId: rows[0].id,
         targetType: dto.targetType,
         category: dto.category,
+      });
+      void this.alerts.notify('report.new', {
+        title: 'New report to check',
+        body: `A ${dto.category} report on a ${dto.targetType} is waiting for verification.`,
+        data: { reportId: rows[0].id },
+        actorId: me,
       });
       return { id: rows[0].id, status: 'open' as const };
     } catch (error) {
@@ -245,6 +253,12 @@ export class ReportsService {
       throw new ConflictException('This report was already decided');
     }
     await this.audit.record(actor.id, 'report.verify', null, { reportId: id, valid, note: note.trim() });
+    void this.alerts.notify('report.verified', {
+      title: 'Report ready for your decision',
+      body: `Report #${id} was checked and found ${valid ? 'valid' : 'not valid'}.`,
+      data: { reportId: id, valid },
+      actorId: actor.id,
+    });
     return { id, status: 'reviewed' as const, valid };
   }
 

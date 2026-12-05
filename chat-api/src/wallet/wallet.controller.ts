@@ -17,6 +17,7 @@ import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { createHmac, timingSafeEqual } from 'crypto';
 import type { Request } from 'express';
 import { AppUnlockedGuard } from '../app-lock/app-unlocked.guard';
+import { ScanPermitCheckGuard, ScanPermitGuard } from '../app-lock/scan-permit.guard';
 import type { AuthUser } from '../auth/auth-user.type';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -69,6 +70,7 @@ export class WalletController {
   }
 
   @Post('pay-qr/resolve')
+  @UseGuards(ScanPermitCheckGuard)
   @HttpCode(200)
   @Throttle(perMinute(30))
   resolve(@CurrentUser() user: AuthUser, @Body() dto: ResolveQrDto) {
@@ -76,7 +78,7 @@ export class WalletController {
   }
 
   @Post('pay-qr')
-  @UseGuards(AppUnlockedGuard)
+  @UseGuards(AppUnlockedGuard, ScanPermitGuard)
   @Throttle(perMinute(20))
   payQr(@CurrentUser() user: AuthUser, @Body() dto: PayQrDto) {
     return this.wallet.payQr(user.id, dto.code, dto.amount, dto.note, dto.idempotencyKey);

@@ -43,3 +43,22 @@ export class UpdateAppLockDto {
   @Length(6, 32)
   newPasscode?: string;
 }
+
+export class ScanPermitDto {
+  /** The app lock passcode, when this device has one. */
+  @IsOptional()
+  @IsString()
+  @Length(1, 32)
+  passcode?: string;
+
+  /** Face ID or fingerprint passed on the phone (only if turned on for the app lock). */
+  @IsOptional()
+  @IsBoolean()
+  biometric?: boolean;
+
+  /** The account password, for a device with no app lock. */
+  @IsOptional()
+  @IsString()
+  @Length(1, 128)
+  password?: string;
+}

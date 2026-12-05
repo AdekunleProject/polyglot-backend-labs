@@ -137,6 +137,21 @@ export class AppLockService {
     return this.finish(result, sid);
   }
 
+  /** Right passcode or an error, without changing whether the app is locked. Counts wrong guesses like unlocking does. */
+  async confirm(user: AuthUser, passcode: string) {
+    await this.proveOwnership(user, passcode);
+  }
+
+  /** The phone says Face ID or the fingerprint passed, for a scan. Does not change the lock. */
+  async confirmBiometric(user: AuthUser) {
+    const lock = await this.row(this.sid(user));
+    if (!lock) throw new NotFoundException('The app lock is not on');
+    if (!lock.biometric) throw new BadRequestException('Face ID or fingerprint is not turned on for the app lock');
+    if (lock.lockedUntil && lock.lockedUntil.getTime() > Date.now()) {
+      throw this.waiting(Math.ceil((lock.lockedUntil.getTime() - Date.now()) / 1000));
+    }
+  }
+
   /** The phone says Face ID or the fingerprint passed. Only works if the person turned it on. */
   async unlockWithBiometric(user: AuthUser) {
     const sid = this.sid(user);

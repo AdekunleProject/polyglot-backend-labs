@@ -21,6 +21,7 @@ import { QueueModule } from './queue/queue.module';
 import { MaintenanceModule } from './queue/maintenance.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { ModerationModule } from './moderation/moderation.module';
+import { StaffAlertsModule } from './staff-alerts/staff-alerts.module';
 import { PhoneModule } from './phone/phone.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { DevicesModule } from './devices/devices.module';
@@ -86,6 +87,7 @@ import { validateEnv } from './config/env.validation';
     WalletModule,
     CallsModule,
     ModerationModule,
+    StaffAlertsModule,
     AnalyticsModule,
     MaintenanceModule,
   ],

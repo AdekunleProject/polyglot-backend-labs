@@ -1,3 +1,4 @@
+import { ScanPermitGuard } from '../app-lock/scan-permit.guard';
 import { Body, Controller, Get, HttpCode, Patch, Post, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { AuthUser } from '../auth/auth-user.type';
@@ -29,6 +30,7 @@ export class ContactsController {
   }
 
   @Post('scan')
+  @UseGuards(ScanPermitGuard)
   @HttpCode(200)
   @Throttle(perMinute(30))
   scan(@CurrentUser() user: AuthUser, @Body() dto: ScanDto) {

@@ -1513,4 +1513,130 @@ describe('Chat (integration)', () => {
       expect((await lock(bob)).body).toEqual({ enabled: false });
     });
   });
+
+  describe('confirming before a scan', () => {
+    let ada: Person;
+    let bob: Person;
+    let before: string | undefined;
+    const GOOD = 'Scan7sky!';
+    const permit = (p: Person, body: Record<string, unknown>) => http().post('/app-lock/scan-permit').set(auth(p)).send(body);
+    const scan = (p: Person, code: string, header?: string) =>
+      http().post('/contacts/scan').set({ ...auth(p), ...(header ? { 'X-Scan-Permit': header } : {}) }).send({ code });
+
+    beforeAll(async () => {
+      before = process.env.REQUIRE_SCAN_CONFIRM;
+      process.env.REQUIRE_SCAN_CONFIRM = 'true';
+      [ada, bob] = [await person('Sola'), await person('Tobi')];
+    });
+
+    afterAll(() => {
+      if (before === undefined) delete process.env.REQUIRE_SCAN_CONFIRM;
+      else process.env.REQUIRE_SCAN_CONFIRM = before;
+    });
+
+    it('refuses a scan with no permit, a made-up one, or someone else\'s', async () => {
+      const code = (await http().get('/contacts/qr').set(auth(ada))).body.payload as string;
+      expect((await scan(bob, code)).status).toBe(428);
+      expect((await scan(bob, code, 'not-a-permit')).status).toBe(428);
+      expect((await scan(bob, code, '11111111-1111-4111-8111-111111111111')).status).toBe(428);
+      const adas = await permit(ada, { password: PASSWORD });
+      expect(adas.status).toBe(200);
+      expect((await scan(bob, code, adas.body.permit as string)).status).toBe(428);
+    });
+
+    it('uses the account password on a device with no app lock, and a permit works once', async () => {
+      const code = (await http().get('/contacts/qr').set(auth(ada))).body.payload as string;
+      expect((await permit(bob, { password: 'wrong-password' })).status).toBe(401);
+      expect((await permit(bob, {})).status).toBe(400);
+      const ok = await permit(bob, { password: PASSWORD });
+      expect(ok.status).toBe(200);
+      expect(ok.body.expiresInSeconds).toBe(120);
+      expect((await scan(bob, code, ok.body.permit as string)).status).toBe(200);
+      expect((await scan(bob, code, ok.body.permit as string)).status).toBe(428);
+    });
+
+    it('asks for the app passcode once the app lock is on, and not the account password', async () => {
+      const code = (await http().get('/contacts/qr').set(auth(ada))).body.payload as string;
+      await http().post('/app-lock').set(auth(bob)).send({ passcode: GOOD }).expect(200);
+      expect((await permit(bob, { password: PASSWORD })).status).toBe(400);
+      expect((await permit(bob, { passcode: 'Wrong7sky!' })).status).toBe(401);
+      const ok = await permit(bob, { passcode: GOOD });
+      expect(ok.status).toBe(200);
+      expect((await scan(bob, code, ok.body.permit as string)).status).toBe(200);
+    });
+
+    it('lets Face ID stand in only when it was turned on for the app lock', async () => {
+      expect((await permit(bob, { biometric: true })).status).toBe(400);
+      await http().patch('/app-lock').set(auth(bob)).send({ passcode: GOOD, biometric: true }).expect(200);
+      expect((await permit(bob, { biometric: true })).status).toBe(200);
+    });
+  });
+
+  describe('staff alerts', () => {
+    let ada: Person;
+    let bob: Person;
+    let mgr: Person;
+    let boss: Person;
+    let sup: Person;
+    let messageId: number;
+
+    const inbox = (p: Person) => http().get('/staff-alerts').set(auth(p));
+    /** Alerts are sent after the request has answered, so wait for the one we expect. */
+    async function eventually(p: Person, event: string) {
+      for (let i = 0; i < 30; i++) {
+        const items = (await inbox(p)).body.items as { event: string }[];
+        if (items.some((a) => a.event === event)) return items;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      throw new Error(`${p.name} never got ${event}`);
+    }
+    const eventsOf = async (p: Person) => ((await inbox(p)).body.items as { event: string }[]).map((a) => a.event);
+
+    beforeAll(async () => {
+      [ada, bob] = [await person('Aminat'), await person('Bimpe')];
+      [mgr, boss, sup] = [await person('Mgrx'), await person('Bossx'), await person('Supx')];
+      const db = app.get<DataSource>(getDataSourceToken());
+      await db.query(`UPDATE users SET role = 'manager' WHERE id = $1`, [mgr.id]);
+      await db.query(`UPDATE users SET role = 'admin' WHERE id = $1`, [boss.id]);
+      await db.query(`UPDATE users SET role = 'superadmin' WHERE id = $1`, [sup.id]);
+      const chat = (await http().post('/conversations/direct').set(auth(ada)).send({ userId: bob.id })).body.id as string;
+      messageId = (await http().post(`/conversations/${chat}/messages`).set(auth(bob)).send({ clientId: 'sa-1', body: 'rude words' })).body.id;
+    });
+
+    it('tells a manager about a new report, and no other role', async () => {
+      await http()
+        .post('/reports')
+        .set(auth(ada))
+        .send({ targetType: 'message', targetId: messageId, category: 'abuse', reason: 'this message is abusive to me' })
+        .expect(201);
+      await eventually(mgr, 'report.new');
+      expect(await eventsOf(boss)).not.toContain('report.new');
+      expect(await eventsOf(sup)).not.toContain('report.new');
+    });
+
+    it('tells an admin once a manager has checked it, but not the manager or the superadmin', async () => {
+      const id = ((await inbox(mgr)).body.items[0].data as { reportId: number }).reportId;
+      await http().patch(`/reports/${id}/verify`).set(auth(mgr)).send({ valid: true, note: 'Clear insult in the message' }).expect(200);
+      await eventually(boss, 'report.verified');
+      expect(await eventsOf(mgr)).not.toContain('report.verified');
+      expect(await eventsOf(sup)).not.toContain('report.verified');
+    });
+
+    it('tells the superadmin when an admin freezes a wallet, and keeps it from managers', async () => {
+      await http().post(`/admin/wallets/${bob.id}/freeze`).set(auth(boss)).send({ reason: 'Suspicious activity seen' }).expect(200);
+      await eventually(sup, 'wallet.frozen');
+      expect(await eventsOf(boss)).not.toContain('wallet.frozen');
+      expect(await eventsOf(mgr)).not.toContain('wallet.frozen');
+    });
+
+    it('keeps an unread count, marks alerts read, and is closed to ordinary users', async () => {
+      const before = (await inbox(mgr)).body;
+      expect(before.unread).toBeGreaterThan(0);
+      const done = await http().post('/staff-alerts/read').set(auth(mgr)).send({});
+      expect(done.body.marked).toBe(before.unread);
+      expect((await inbox(mgr)).body.unread).toBe(0);
+      expect((await http().get('/staff-alerts?unreadOnly=true').set(auth(mgr))).body.items).toEqual([]);
+      expect((await inbox(ada)).status).toBe(403);
+    });
+  });
 });

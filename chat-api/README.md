@@ -14,6 +14,8 @@ The project is built with NestJS, PostgreSQL and Redis. The focus is on the back
 - Open your chats on a laptop by scanning a QR code. The code lives 120 seconds, works once, and the phone approves it.
 - New-device alerts by email, push and a live event.
 - An app lock per device: its own passcode (6 to 32 characters, never the account password, stored as a bcrypt hash) with optional Face ID or fingerprint and an auto-lock time. Wrong guesses are slowed down (30 seconds after the 5th, doubling up to 15 minutes), and ten in a row sign the device out. While the app is locked, payments, backups and laptop links return 423.
+- Scan confirmation: before adding a contact by QR, approving a laptop link or paying a QR code, the app confirms with the app passcode (or Face ID or fingerprint if turned on), or with the account password on a device with no app lock (`POST /app-lock/scan-permit`). The permit it returns works once, for two minutes, on that device only, and goes in the `X-Scan-Permit` header. Turn it off with `REQUIRE_SCAN_CONFIRM=false`.
+- Staff alerts: managers hear about new reports, admins about verified reports and money events, the superadmin about money events and changes to the team. Each alert is saved in the person's inbox (`GET /staff-alerts`), sent live over the socket as `staff:alert`, and sent as a phone push when Expo push is on.
 
 Face ID and fingerprint are checked by the phone itself, so the server trusts the phone to report that the check passed. That is suitable for a screen lock but is not proof of identity.
 
@@ -169,7 +171,8 @@ Full, interactive documentation is in Swagger. Main route groups:
 | --- | --- |
 | Accounts | `/auth/*` (register, login, 2FA, refresh, logout, reset, sessions), `/users/*` |
 | Phone and devices | `/auth/phone/*`, `/phone/*`, `/auth/link/*`, `/devices` |
-| App lock | `GET/POST/PATCH/DELETE /app-lock`, `/app-lock/lock`, `/app-lock/unlock`, `/app-lock/unlock/biometric` |
+| App lock | `GET/POST/PATCH/DELETE /app-lock`, `/app-lock/lock`, `/app-lock/unlock`, `/app-lock/unlock/biometric`, `/app-lock/scan-permit` |
+| Staff alerts | `GET /staff-alerts`, `POST /staff-alerts/read` |
 | Chats | `/conversations/*`, `/conversations/:id/messages`, `/media/uploads`, `/blocks/*` |
 | Contacts and status | `/contacts/*`, `/status/*` |
 | Backups | `/backups/*` |
