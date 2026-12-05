@@ -13,7 +13,7 @@ interface Alert {
   actorId?: number;
 }
 
-interface AlertRow {
+export interface AlertRow {
   id: number;
   event: string;
   title: string;
