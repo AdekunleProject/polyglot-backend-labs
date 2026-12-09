@@ -8,6 +8,7 @@ A collection of backend projects and DevOps work by Alimi Lateef Adekunle.
 | [blog-api](blog-api) | Blogging API: the full account system, posts and comments, roles with an audit log, dashboards, reports and a weekly digest. NestJS, PostgreSQL, Redis |
 | [Ade-projects/e-commerce-backend](Ade-projects/e-commerce-backend) | NestJS and MongoDB e-commerce API with Docker, CI/CD, Terraform and Helm on AWS EKS |
 | [Ade-projects/e-commerce-frontend](Ade-projects/e-commerce-frontend) | React storefront for the e-commerce API |
+| [chat-web](chat-web) | Web app for the chat API: chats, QR contact codes and scan-to-pay, wallet, staff alerts. React, TypeScript, Vite, Tailwind, with an in-browser demo mode |
 | [marketedge-backend](marketedge-backend) | GraphQL fintech and CRM backend: NestJS, MongoDB, Redis and BullMQ, with Docker, CI/CD (tests, Trivy scan, smoke test, ghcr.io) and a Helm chart |
 | [shop-api](shop-api) | Shop API that shows how to sell the last item to exactly one buyer, with transactions and row locks |
 | [notes-api](notes-api) | Notes API with database migrations |
