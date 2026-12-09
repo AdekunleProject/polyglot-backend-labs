@@ -22,6 +22,7 @@ RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
 COPY --from=prune --chown=app:app /app/node_modules ./node_modules
 COPY --from=prune --chown=app:app /app/dist ./dist
 COPY --from=prune --chown=app:app /app/package.json ./
+COPY --from=prune --chown=app:app /app/scripts/migrate.cjs ./scripts/migrate.cjs
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s \

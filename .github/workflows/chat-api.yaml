@@ -72,6 +72,32 @@ jobs:
       - name: Trivy scan (fail on fixable CRITICAL)
         run: trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed "$IMAGE:$GITHUB_SHA"
 
+      - name: Migration script (two runs at the same time, as two pods would start)
+        run: |
+          docker network create mig
+          docker run -d --name migpg --network mig --network-alias pg \
+            -e POSTGRES_USER=chat -e POSTGRES_PASSWORD=ci-password -e POSTGRES_DB=chat \
+            postgres:16-alpine
+          for i in $(seq 1 30); do
+            docker exec migpg pg_isready -U chat -d chat && break
+            sleep 2
+          done
+          DB="-e DB_HOST=pg -e DB_PORT=5432 -e DB_USER=chat -e DB_PASSWORD=ci-password -e DB_NAME=chat"
+          docker run -d --name mig1 --network mig $DB "$IMAGE:$GITHUB_SHA" node scripts/migrate.cjs
+          docker run -d --name mig2 --network mig $DB "$IMAGE:$GITHUB_SHA" node scripts/migrate.cjs
+          [ "$(docker wait mig1)" = "0" ] || { docker logs mig1; exit 1; }
+          [ "$(docker wait mig2)" = "0" ] || { docker logs mig2; exit 1; }
+          docker logs mig1 | tail -1
+          docker logs mig2 | tail -1
+          docker rm -f migpg mig1 mig2
+          docker network rm mig
+
+      - name: Helm chart (lint and render)
+        run: |
+          helm lint "$APP_DIR/helm/chat" --set image.tag=ci
+          helm template chat "$APP_DIR/helm/chat" --set image.tag=ci > /dev/null
+          helm template chat "$APP_DIR/helm/chat" --set image.tag=ci --set postgres.enabled=false --set redis.enabled=false > /dev/null
+
       - name: Smoke test (image migrates, starts, answers /health and /ready)
         run: |
           docker network create ci

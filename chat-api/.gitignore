@@ -4,3 +4,7 @@ dist
 .env.test
 docker-compose.override.yml
 coverage
+terraform/.terraform/
+terraform/*.tfstate*
+terraform/.terraform.lock.hcl
+deploy-rehearsal.log

@@ -101,6 +101,7 @@ The main application code lives in `src/`, one folder per area:
 - `src/moderation/`, `src/analytics/`, `src/audit/` — reports, dashboards and digest, audit log.
 - `src/queue/`, `src/realtime/`, `src/migrations/` — jobs, live events, database schema.
 - `test/` — integration tests; `docs/BACKUP.md` and `scripts/decrypt-backup.mjs` — backup format and tool.
+- `terraform/`, `helm/chat/`, `scripts/` and `docs/deploy.md` — an EKS cluster, the Helm chart, the secret, smoke and deploy scripts, and the deployment guide.
 - `.github/workflows/chat-api.yaml` — CI workflow at the monorepo root.
 
 ## Requirements
@@ -196,7 +197,11 @@ The queue tests run against a real Redis and are skipped when `REDIS_TEST_URL` i
 
 ## Docker and CI/CD
 
-The project has a multi-stage Docker build and a workflow at `.github/workflows/chat-api.yaml`. It builds a test image, runs unit tests, runs the integration tests against real PostgreSQL and Redis, builds the production image, scans it with Trivy, runs a smoke test with Redis on, and on `master` pushes the image to GitHub Container Registry tagged by commit SHA. Check the Actions tab for the result of a specific commit.
+The project has a multi-stage Docker build and a workflow at `.github/workflows/chat-api.yaml`. It builds a test image, runs unit tests, runs the integration tests against real PostgreSQL and Redis, builds the production image, scans it with Trivy, checks that two migration runs at once are safe, lints and renders the Helm chart, runs a smoke test with Redis on, and on `master` pushes the image to GitHub Container Registry tagged by commit SHA. Check the Actions tab for the result of a specific commit.
+
+### Kubernetes
+
+`helm/chat` runs the API with two to five replicas behind an autoscaler, and an init container applies migrations one pod at a time. `terraform/` creates the EKS cluster. Follow `docs/deploy.md` to install, check, roll back a bad release and destroy the cluster. It has not been deployed to a live cluster yet, and the guide says where to record the first successful install.
 
 ## Security notes
 
