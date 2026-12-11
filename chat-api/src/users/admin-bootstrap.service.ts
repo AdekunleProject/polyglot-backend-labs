@@ -34,6 +34,18 @@ export class AdminBootstrapService implements OnApplicationBootstrap {
       this.config.get<string>('ADMIN_PASSWORD');
     if (!email || !password) return;
 
+    try {
+      await this.ensureSuperadmin(email, password);
+    } catch (error) {
+      // Several replicas start at once and each tries to create the account.
+      // The loser gets a unique-key error. That is fine: the account now
+      // exists, so look again instead of crashing the pod.
+      if (!isUniqueViolation(error)) throw error;
+      await this.ensureSuperadmin(email, password);
+    }
+  }
+
+  private async ensureSuperadmin(email: string, password: string): Promise<void> {
     const existing = await this.usersRepository.findOneBy({ email });
     if (existing) {
       if (existing.role !== Role.SUPERADMIN) {
@@ -61,4 +73,10 @@ export class AdminBootstrapService implements OnApplicationBootstrap {
     );
     this.logger.log(`Superadmin account created for ${email}`);
   }
+}
+
+/** PostgreSQL error 23505: a unique key (such as the email) is already taken. */
+export function isUniqueViolation(error: unknown): boolean {
+  const e = error as { code?: string; driverError?: { code?: string } } | null;
+  return e?.code === '23505' || e?.driverError?.code === '23505';
 }

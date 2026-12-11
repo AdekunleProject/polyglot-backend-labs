@@ -122,6 +122,29 @@ jobs:
           docker logs api
           exit 1
 
+      - name: Two replicas starting together (superadmin creation must not crash either one)
+        run: |
+          COMMON="--network ci -e DB_HOST=pg -e DB_PORT=5432 -e DB_USER=chat -e DB_PASSWORD=ci-password -e DB_NAME=chat \
+            -e RUN_MIGRATIONS=false -e REDIS_URL=redis://redis:6379 \
+            -e JWT_SECRET=ci-access-secret-0123456789abcdef0123 \
+            -e JWT_REFRESH_SECRET=ci-refresh-secret-9876543210fedcba98 \
+            -e SUPERADMIN_EMAIL=owner@example.com -e SUPERADMIN_PASSWORD=ci-long-password-123"
+          docker run -d --name replica-a -p 3001:3000 $COMMON "$IMAGE:$GITHUB_SHA"
+          docker run -d --name replica-b -p 3002:3000 $COMMON "$IMAGE:$GITHUB_SHA"
+          for port in 3001 3002; do
+            ok=0
+            for i in $(seq 1 30); do
+              if curl -fsS "http://localhost:$port/health" > /dev/null; then ok=1; break; fi
+              sleep 2
+            done
+            [ "$ok" = "1" ] || { docker logs replica-a; docker logs replica-b; exit 1; }
+          done
+          sleep 5
+          for name in replica-a replica-b; do
+            [ "$(docker inspect -f '{{.State.Running}}' "$name")" = "true" ] || { docker logs "$name"; exit 1; }
+          done
+          echo "Both replicas are running"
+
       - name: Push image (master only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         env:
